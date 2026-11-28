@@ -1,6 +1,8 @@
 ---
 import Layout from "./Layout.astro";
-const base = import.meta.env.BASE_URL.endsWith("/") ? import.meta.env.BASE_URL : `${import.meta.env.BASE_URL}/`;
+const base = import.meta.env.BASE_URL.endsWith("/")
+  ? import.meta.env.BASE_URL
+  : `${import.meta.env.BASE_URL}/`;
 const lessons = [
   ["01-introduction", "Introduction to Python"],
   ["02-algorithms", "Overview of algorithms"],

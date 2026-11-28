@@ -15,6 +15,9 @@ website-test:
 website-build:
 	cd website && pnpm build
 
+website-format:
+	cd website && pnpm format
+
 website-quality:
 	cd website && pnpm quality_gate
 
