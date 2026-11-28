@@ -9,6 +9,7 @@ interface Props {
   cases?: { inputs: unknown[]; expected: unknown }[];
   mode?: PythonExecutionMode;
   benchmark?: PythonBenchmarkConfig;
+  storageKey?: string;
 }
 
 const {
@@ -18,10 +19,11 @@ const {
   cases = [],
   mode = "TASK",
   benchmark,
+  storageKey,
 } = Astro.props;
 const config = JSON.stringify({
   code,
-  storageKey: `${mode}:${task}`,
+  storageKey: storageKey ?? `${mode}:${task}`,
   cases,
   mode,
   benchmark,
@@ -63,11 +65,25 @@ const config = JSON.stringify({
       class="rounded-md border-2 border-neutral-500 px-3 py-1 text-sm font-bold text-blue-500 hover:border-blue-500"
       >Paste from clipboard</button
     >
-    <button
-      data-run-tests
-      class="rounded-md border-2 border-neutral-500 px-3 py-1 text-sm font-bold text-blue-500 hover:border-blue-500 sm:justify-self-end"
-      >{mode === "EXAMPLE" ? "Run example" : "Run tests"}</button
-    >
+    {
+      mode === "EXAMPLE" ? (
+        <button
+          data-run-tests
+          class="rounded-md border-2 border-neutral-500 px-3 py-1 text-sm font-bold text-blue-500 hover:border-blue-500 sm:justify-self-end"
+        >
+          Run example
+        </button>
+      ) : (
+        cases.length > 0 && (
+          <button
+            data-run-tests
+            class="rounded-md border-2 border-neutral-500 px-3 py-1 text-sm font-bold text-blue-500 hover:border-blue-500 sm:justify-self-end"
+          >
+            Run tests
+          </button>
+        )
+      )
+    }
     {
       benchmark && (
         <div class="grid gap-2 sm:col-span-3 sm:grid-cols-[repeat(3,auto)_auto] sm:items-center">
@@ -107,25 +123,37 @@ const config = JSON.stringify({
         </div>
       )
     }
+    <button
+      data-clear-data
+      class="hidden rounded-md border-2 border-red-200 bg-red-50 px-3 py-1 text-sm font-bold text-red-600 hover:border-red-500"
+      >Clear saved data</button
+    >
     <span data-status class="w-full text-xs text-neutral-500">Ready</span>
   </div>
-  <div
-    data-results
-    class="max-h-56 space-y-2 overflow-y-auto border-t-2 border-neutral-200 p-4 text-sm text-neutral-600"
-  >
-    <p>Results appear here after execution.</p>
-  </div>
+
   {
-    benchmark && (
+    benchmark ? (
       <div
         data-benchmark-chart
-        class="hidden h-112 border-t-2 border-neutral-200 p-4"
+        class="relative hidden h-112 border-t-2 border-neutral-200 p-4"
       >
-        <canvas aria-label="Benchmark execution time chart" />
+        <div class="absolute inset-x-4 top-4 bottom-16">
+          <canvas
+            class="absolute inset-0"
+            aria-label="Benchmark execution time chart"
+          />
+        </div>
         <div
           data-benchmark-legend
-          class="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-xs text-neutral-600"
+          class="absolute inset-x-4 bottom-4 flex flex-wrap gap-x-4 gap-y-2 text-xs text-neutral-600"
         />
+      </div>
+    ) : (
+      <div
+        data-results
+        class="max-h-56 space-y-2 overflow-y-auto border-t-2 border-neutral-200 p-4 text-sm text-neutral-600"
+      >
+        <p>Results appear here after execution.</p>
       </div>
     )
   }
@@ -143,6 +171,10 @@ const config = JSON.stringify({
   } from "chart.js";
   import { PythonRunner } from "../pythonRunner";
   import { runTestCases } from "../judge";
+  import {
+    filterBenchmarkDatasets,
+    getBenchmarkEntrypoints,
+  } from "../benchmark";
   import type { PythonExecutionConfig } from "../types";
 
   Chart.register(
@@ -224,6 +256,16 @@ const config = JSON.stringify({
       transaction.onerror = () => reject(transaction.error);
     });
   };
+  const clearSession = async (id: string) => {
+    const database = await openStorage();
+    return new Promise<void>((resolve, reject) => {
+      const transaction = database.transaction("sessions", "readwrite");
+      const store = transaction.objectStore("sessions");
+      store.delete(id);
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error);
+    });
+  };
   const renderTestResults = (results: StoredTestResult[]) =>
     results
       .map(
@@ -239,6 +281,8 @@ const config = JSON.stringify({
       ) as PythonExecutionConfig;
       const status = panel.querySelector("[data-status]");
       const results = panel.querySelector("[data-results]");
+      const clearData =
+        panel.querySelector<HTMLButtonElement>("[data-clear-data]");
       const chartContainer = panel.querySelector<HTMLElement>(
         "[data-benchmark-chart]",
       );
@@ -295,22 +339,41 @@ const config = JSON.stringify({
 
       void loadSession(storageKey)
         .then((session) => {
-          if (session?.code) {
-            currentCode = session.code;
-          }
+          if (session) clearData?.classList.remove("hidden");
+          if (session?.code) currentCode = session.code;
           if (session?.tests && results) {
             results.innerHTML = renderTestResults(session.tests);
           }
           if (session?.benchmark && chart) {
+            const datasets = filterBenchmarkDatasets(
+              session.benchmark.datasets,
+              getBenchmarkEntrypoints(currentCode),
+            );
             chart.data.labels = session.benchmark.labels;
-            chart.data.datasets = session.benchmark
-              .datasets as typeof chart.data.datasets;
-            chartContainer?.classList.remove("hidden");
+            chart.data.datasets =
+              datasets as unknown as typeof chart.data.datasets;
+            chartContainer?.classList.toggle("hidden", datasets.length === 0);
             chart.update();
             renderLegend();
           }
         })
         .catch(() => undefined);
+
+      clearData?.addEventListener("click", async () => {
+        await clearSession(storageKey).catch(() => undefined);
+        currentCode = config.code;
+        if (results) {
+          results.innerHTML = "<p>Results appear here after execution.</p>";
+        }
+        if (chart) {
+          chart.data.labels = [];
+          chart.data.datasets = [];
+          chart.update();
+          chartContainer?.classList.add("hidden");
+        }
+        clearData.classList.add("hidden");
+        setStatus("Saved data cleared");
+      });
 
       const setStatus = (message: string) => {
         if (status) status.textContent = message;
@@ -371,12 +434,11 @@ const config = JSON.stringify({
               button.disabled = false;
               button.textContent = "Stop benchmark";
             }
-            void saveSession(storageKey, { code: currentCode }).catch(
-              () => undefined,
-            );
             setStatus("Running in isolated worker...");
             try {
               if (config.benchmark && isBenchmarkButton) {
+                await clearSession(storageKey);
+                await saveSession(storageKey, { code: currentCode });
                 const { generator } = config.benchmark;
                 const startN = Number(minInput?.value);
                 const maxN = Number(maxInput?.value);
@@ -403,11 +465,7 @@ const config = JSON.stringify({
                 }
                 const measurementCount = Math.floor((maxN - startN) / step) + 1;
                 let lastChartUpdate = performance.now();
-                const entrypoints = [
-                  ...currentCode.matchAll(
-                    /^\s*def\s+(task_[A-Za-z0-9_]*)\s*\(/gm,
-                  ),
-                ].map((match) => match[1]);
+                const entrypoints = getBenchmarkEntrypoints(currentCode);
                 if (!entrypoints.length) {
                   throw new Error("No task_* entrypoints were defined");
                 }

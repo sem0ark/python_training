@@ -1,8 +1,6 @@
 ---
 import Layout from "./Layout.astro";
-const base = import.meta.env.BASE_URL.endsWith("/")
-  ? import.meta.env.BASE_URL
-  : `${import.meta.env.BASE_URL}/`;
+const base = import.meta.env.BASE_URL.endsWith("/") ? import.meta.env.BASE_URL : `${import.meta.env.BASE_URL}/`;
 const lessons = [
   ["01-introduction", "Introduction to Python"],
   ["02-algorithms", "Overview of algorithms"],
@@ -16,7 +14,6 @@ const lessons = [
   ["10-multitasking", "Multitasking"],
   ["11-testing", "Python testing"],
   ["12-types-dataclasses", "Types and dataclasses"],
-  ["13-additional-topics", "Additional topics"],
 ] as const;
 const slug = Astro.url.pathname.split("/").filter(Boolean).at(-1);
 const currentIndex = lessons.findIndex(([lessonSlug]) => lessonSlug === slug);
@@ -36,9 +33,6 @@ const next = currentIndex >= 0 ? lessons[currentIndex + 1] : undefined;
               class="max-w-[45%] text-blue-600 hover:text-blue-700"
               href={`${base}lessons/${previous[0]}`}
             >
-              <span class="block text-xs text-neutral-500">
-                Previous lesson
-              </span>
               <span class="font-bold">← {previous[1]}</span>
             </a>
           ) : (
@@ -51,19 +45,10 @@ const next = currentIndex >= 0 ? lessons[currentIndex + 1] : undefined;
               class="max-w-[45%] text-right text-blue-600 hover:text-blue-700"
               href={`${base}lessons/${next[0]}`}
             >
-              <span class="block text-xs text-neutral-500">Next lesson</span>
               <span class="font-bold">{next[1]} →</span>
             </a>
           ) : (
-            <a
-              class="text-right text-blue-600 hover:text-blue-700"
-              href={`${base}lessons`}
-            >
-              <>
-                <span class="block text-xs text-neutral-500">Course</span>
-                <span class="font-bold">All lessons →</span>
-              </>
-            </a>
+            <span />
           )
         }
       </nav>
