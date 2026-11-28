@@ -1,0 +1,840 @@
+---
+layout: ../../../layouts/LectureLayout.astro
+title: Multitasking in Python
+---
+
+import PythonExecution from "../../../components/PythonExecution.astro";
+import Callout from "../../../components/Callout.astro";
+import asyncTasks from "./examples/async_tasks.py?raw";
+import synchronization from "./examples/synchronization.py?raw";
+
+# 10: Multitasking in Python
+
+## General information
+
+### Threads and processes
+
+- What is a process in computer science?
+- What is a thread in computer science?
+- What is the difference between a thread and a process?
+- What is the difference between cooperative and preemptive multitasking?
+- What is the difference between `fork` and `spawn` process creation?
+
+### Synchronization primitives
+
+- Why are thread and process synchronization primitives needed?
+- Lock
+- Semaphore
+- Barrier
+- Event
+- Condition
+
+### Process communication
+
+- Pipes
+- Queues
+- Shared memory
+- Sockets
+
+## Python tools
+
+- Process communication tools in Python: specifics of usage and implementation, common pitfalls.
+- Multithreading in Python - specifics of usage and implementation, common pitfalls.
+  - What is GIL and how does it work?
+  - In which three cases GIL does not hinder multithreading in Python?
+  - Means of thread synchronization.
+  - Copy on write - definition and how it works with Python.
+
+## AsyncIO
+
+- What is the difference between Multithreading and asynchronous operations
+- Coroutine functions vs coroutine. The definition and syntax
+- What is the difference between generator and coroutine?
+- What is an awaitable object?
+- What is an event loop? How to run a loop?
+- What is a task? How to schedule Task to execute?
+- What is a future object? Do we usually need to use Future from the high-level async programming point of view?
+- How to invoke a blocking task and run_in_executor()
+- Async Iterators: `__aiter__`, `__anext__` and `StopAsyncIteration`
+- Explain the difference between async iterator and awaitable in Python
+- Asynchronous Context Managers, `__aenter__`, `__aexit__`
+
+# Concurrency and Parallelism
+
+From the perspective of OS we mainly have to use either **processes** or **threads** in some variations.
+
+### Process
+
+**Process** - primary unit of allocation in an OS, independent program instance with _its own isolated address space_ (stack, heap, etc.).
+
+- Processes are isolated by hardware's Memory Management Unit (MMU).
+- Communication is expensive (IPC), but execution is truly parallel.
+
+Note: If a parent process finishes without calling `join()` on its children, the children may become _"zombie"_ processes, consuming system PIDs and resources.
+
+#### Process Creation
+
+-> [YouTube](https://www.youtube.com/watch?v=SwIPOf2YAgI)
+**Fork (Unix/Linux):** OS creates a child process that is exact bitwise copy of parent.
+_NB!_ It uses _Copy-on-Write (COW)_ optimization, meaning memory is only duplicated when one process modifies it -> can copy the state of locks held by threads, leading to deadlocks.
+
+**Spawn (Windows/macOS):** Starts a fresh process, which then has to get to the required state -> loading all the necessary data, etc.
+Slower, but safer and more consistent.
+`EX: current module is re-imported, necessary data is serialized and sent to the child.`
+
+### Thread
+
+**Thread** - "lightweight process" _existing inside a process_.
+
+- Share memory and resources, but have private stacks and program counters (PC).
+- Communication is cheap (shared variables), but a crash in one thread can take down the whole process.
+
+Threads exist **inside** a process and share the process's resources (memory and handles), but maintain their own stack and program counter.
+
+We may have multiple threads being executed concurrently by a single process and have multiple processes executed by multi-core CPU in parallel.
+
+### Multitasking Models
+
+**Preemptive Multitasking** - OS kernel uses a hardware timer to interrupt tasks and switch the CPU to another task. Application has no control over when it is paused.
+EX: Python's `threading` and `multiprocessing` modules
+
+**Cooperative Multitasking** - Tasks voluntarily "yield" control back to a scheduler when they are idle or waiting for I/O. If a task hangs, the entire system hangs.
+EX: Python's `asyncio`
+
+### Event Loop Architecture
+
+While threads and processes rely on the Operating System to "force" context switches (preemptive multitasking), other systems `EX: JavaScript (Node.js/V8) and Python (AsyncIO)` use a single-threaded execution model governed by an **Event Loop**.
+
+It is a cooperative, lightweight concurrency model. A central loop monitors "events" (like a network socket being ready or a timer expiring). When an event occurs, the loop dispatches control to a specific task.
+
+- Function will run until it hits a specific point where it voluntarily yields control (like `await` in Python or a callback finishing in JS).
+- (++) **No Locks Needed**: Because only one task runs at a time, you rarely need locks for internal data structures—no other task can modify variables until you yield control.
+- (--) **Blocking is Fatal**: If a task performs a heavy calculation (CPU-bound) or a synchronous `sleep`, it blocks the entire loop. No other tasks can progress until that task finishes.
+
+> [!example]- "Waiter" Analogy
+>
+> - **Multi-threading** -> like a restaurant where every table has its own dedicated waiter. If the table is thinking about the menu, the waiter stands there doing nothing (Blocking).
+> - **Event Loop** -> like a single waiter serving the entire room. The waiter takes an order at Table A, and while the kitchen is cooking (I/O), the waiter moves to Table B to pour water. The waiter only stops moving when there is literally no one asking for anything.
+
+| Feature          | JavaScript (V8/Node)                                                             | Python (AsyncIO)                                                                                                |
+| :--------------- | :------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------- |
+| Inherent Nature  | Built into the language core. Almost all I/O is async by default.                | Opt-in library. You must explicitly use `async/await` and an async-compatible library.                          |
+| Loop             | Always running in the background (hidden from the dev).                          | Must be explicitly started (e.g., `asyncio.run()`).                                                             |
+| Concurrency Type | **Purely Single-Threaded.** You cannot easily "spawn" a thread to help the loop. | **Hybrid.** You can run an Event Loop inside a thread, or offload blocking tasks to a `EX: ThreadPoolExecutor`. |
+
+In a thread-based system, a thread can be interrupted at any line of code. In an Event Loop system, a function will run until it hits an `await` or a `return`.
+
+- (++) You rarely need **Locks** for internal data structures because you know no other task can modify your variables until you explicitly "yield" control at an `await` point.
+- (--) If you perform a heavy calculation (CPU-bound) or a synchronous `sleep`, you "Block the Loop." Because there is only one waiter, if he stops to do a crossword puzzle, the entire restaurant (all other users) starves.
+
+### Summary
+
+|                     | Process                                            | Thread                                           | Event Loop                                                 |
+| :------------------ | :------------------------------------------------- | :----------------------------------------------- | :--------------------------------------------------------- |
+| _Memory_            | Isolated address space.                            | Shared address space within the parent process.  | Shared within a single-threaded process.                   |
+| _Communication_     | Expensive<br />IPC: Pipes, Sockets, Shared Memory. | Inexpensive<br />Shared variables/memory.        | Trivial<br />Single-threaded access to variables.          |
+| _Creation Cost_     | High<br />System call, memory allocation.          | Low<br />Lightweight allocation.                 | Minimal<br />Creating a Coroutine/Task.                    |
+| _Fault Tolerance_   | High<br />Crash in one doesn't affect others.      | Low<br />Crash in one can take down the process. | Low<br />One blocking/hanging task halts the loop.         |
+| _Context Switch_    | Slower<br />Requires TLB flushing.                 | Faster<br />No address space switch.             | Ultra-Fast<br />Internal function jump at `await`.         |
+| _Multitasking Type_ | Preemptive<br />OS-controlled.                     | Preemptive<br />OS-controlled.                   | Cooperative<br />Developer-controlled via `await`.         |
+| Best for            | CPU-bound tasks<br />Parallel heavy math           | I/O-bound tasks using legacy blocking libraries  | High-concurrency I/O<br />Web sockets, APIs, microservices |
+
+## Synchronization Primitives
+
+When multiple threads access shared data, operations are rarely "atomic" e.g. simple `x += 1` involves three CPU steps: Read, Increment, Write. If a context switch happens between these steps, data is corrupted -> _Race Condition_.
+
+### Concurrency issues
+
+#### Race Conditions
+
+**Race condition** occurs when system's substantive behavior is dependent on sequence/timing of uncontrollable events. Often happens when multiple threads access shared data and the final result depends on the actual order of execution.
+
+_"Critical Section"_ -> segment of code where shared resources are accessed. Synchronization primitives are used to make these sections **atomic**.
+
+#### Deadlock
+
+-> A state where a set of processes are blocked because each process is holding a resource and waiting for another resource i.e. none of the processes can make a step, waiting for others.
+
+<Callout type="quote" title="Coffman Conditions">
+
+For a deadlock to occur, all four conditions must hold simultaneously. See the [Coffman conditions reference](<https://en.wikipedia.org/wiki/Deadlock_(computer_science)>).
+
+1. At least one resource must be held in a non-shareable mode.
+2. A process is currently holding at least one resource and requesting additional resources held by other processes.
+3. Resources cannot be forcibly taken from a process; they must be released voluntarily.
+4. A closed chain of processes exists such that each process holds at least one resource needed by the next process in the chain.
+
+</Callout>
+
+Possible solutions:
+
+- Total Ordering - assigning a unique hierarchy / ID to every resource and requiring that processes always acquire resources in increasing order, _Circular Wait_ condition is mathematically broken.
+- Introduce _timeouts_ -> e.g. a process attempts to acquire a lock for a _limited time_ (try_lock). If it fails, it releases all currently held locks, waits, and retries.
+- Also see [Banker's Algorithm](https://en.wikipedia.org/wiki/Banker%27s_algorithm) for controlling the resource allocation.
+
+> [!example]- Dining Philosophers
+> Five philosophers sit at a round table with five bowls of rice and five chopsticks placed between them. A philosopher needs two chopsticks (left and right) to eat.
+>
+> This illustrates the problem of **Resource Allocation**. If every philosopher picks up their left chopstick simultaneously, they will all wait forever for the right chopstick.
+>
+> Demonstrates the necessity of breaking the **Circular Wait** e.g., by making one philosopher pick up chopsticks in a different order or limiting the number of philosophers at the table.
+
+#### Livelock
+
+Similar to a deadlock, but the states of the processes involved constantly change with regard to one another, none progressing.
+
+`EX: Two people meeting in a narrow hallway, both stepping to the same side at the same time to let the other pass, repeatedly, forever.`
+
+Since Livelock is caused by processes reacting to each other in a synchronous, repetitive loop:
+
+- Each process should wait for a _random backoff_ time before retrying. This ensures that processes are unlikely to remain in sync.
+  EX: famously used in [Ethernet collision detection](https://en.wikipedia.org/wiki/Carrier-sense_multiple_access_with_collision_detection)
+- Designating a _"master" process or a central arbiter_ to decide which process moves first when a conflict is detected.
+
+#### Starvation
+
+Starvation occurs when a process is perpetually denied the resources it needs to process its work. Often a side effect of scheduling algorithms / sync.logic that prioritizes certain types of tasks.
+
+Starvation is usually a failure of _Fairness_ i.e. every process should eventually get its turn to access a resource.
+
+- **FIFO Queues** ensure that requests for a resource are handled in exact order they arrived. Many "Fair Locks" use this internally.
+- **Aging** -> priority of a process increases the longer it waits. Eventually, even the lowest-priority task will gain high enough priority to preempt others and execute.
+- **Ticket-based Synchronization** -> Processes are assigned a sequence number (ticket). The resource only becomes available to the holder of the next number in the sequence.
+
+> [!example]- Reader-Writer Problem
+> Multiple processes require access to a shared resource (like a database). Some only read, while others write.
+>
+> Multiple readers can access the resource simultaneously without issue. However, if a writer is accessing the resource, no other process (reader or writer) should be allowed access.
+>
+> -> Prioritizing readers leads to "writer starvation"; prioritizing writers leads to poor concurrency for readers.
+
+#### Priority Inversion
+
+A scenario where a high-priority task is indirectly preempted by a medium-priority task effectively "inverting" the priority.
+
+`EX: Low-priority task holds a lock. A high-priority task arrives and waits for the lock. A medium-priority task (not requiring the lock) preempts the low-priority task, unintentionally delaying the high-priority task again.`
+
+Possible solutions:
+
+- [Priority Inheritance Protocol](https://en.wikipedia.org/wiki/Priority_inheritance) prevents medium-priority tasks from preempting the lock-holder, allowing it to finish and release the lock quickly.
+- [Priority Ceiling Protocol](https://en.wikipedia.org/wiki/Priority_ceiling_protocol) ensures no other task that might need the resource can preempt it.
+
+### Synchronization Primitives
+
+In theory it is possible to avoid race conditions by making parallel processes wait with "Busy Waiting" by making them spin in a loop, but it is obviously inefficient.
+
+So, synchronization primitives provide different flavors of _Blocking Synchronization_, where OS / Runtime suspends thread until a condition is met, saving CPU cycles.
+
+Note that their implementation depends on the execution environment and OS, so primitives are may have the same variants between e.g. `asyncio` and `threading`, but will require different implementations.
+
+In summary, we have:
+
+| Primitive        | Function                                               | Use Case                                                      |
+| :--------------- | :----------------------------------------------------- | :------------------------------------------------------------ |
+| **Lock (Mutex)** | Ensures Mutual Exclusion. Only one owner at a time.    | Protecting a counter from race conditions.                    |
+| **Semaphore**    | A counter-based lock. Allows N owners.                 | Throttling / Pool managemtn -> max 10 concurrent API calls.   |
+| **Event**        | A state-based signal (True/False) with set/wait logic. | Signaling workers to start/stop -> Stop signal / Startup sync |
+| **Condition**    | A lock + a "wait for state change" signal.             | Producer-Consumer -> wait for "buffer not empty".             |
+| **Barrier**      | A "join" point for N threads.                          | Phased parallel tasks -> wait for all to finish a phase.      |
+
+To understand how they can be implemented, see OS-specific logic for mutexes and fences -> [futex - linux](https://man7.org/linux/man-pages/man2/futex.2.html)
+
+#### Lock (Mutex)
+
+-> Simplest primitive with 2 states: locked / unlocked. Ensures _Mutual Exclusion_ - only one thread accesses a critical section at a time.
+
+Also, _reentrant lock_ (RLock) can be re-acquired by same thread, useful for nested function calls on the same thread.
+
+**Example**
+
+```python
+# --- threading ---
+import threading
+
+lock = threading.Lock()
+shared_resource = 0
+
+def increment():
+    global shared_resource
+    with lock:  # Automatically acquires and releases
+        # What's called "Critical Section"
+        shared_resource += 1
+
+# --- multiprocessing ---
+import multiprocessing
+lock = multiprocessing.Lock()
+# Must pass lock as an argument to child processes
+with lock:
+    pass
+
+# --- asyncio ---
+import asyncio
+lock = asyncio.Lock()
+async def main():
+    async with lock:
+        await asyncio.sleep(1)
+```
+
+<PythonExecution
+  mode="EXAMPLE"
+  task="Protect shared state with a lock"
+  description="A lock makes each update to the shared counter atomic."
+  code={synchronization}
+/>
+
+#### Semaphore
+
+-> Counter-based lock, used to limit access to a resource with _finite capacity_. It allows up to N threads to access a resource simultaneously.
+
+**For** throttling access to a database with a maximum connection limit. `EX: allowing only 5 concurrent database connections.`
+
+**Example**
+
+```python
+# --- threading ---
+import threading
+# Limit to 3 concurrent threads
+sem = threading.Semaphore(3)
+with sem:
+    pass
+
+# --- multiprocessing ---
+import multiprocessing
+sem = multiprocessing.Semaphore(5) # Limit 5 processes
+# Passed to Process(target=fn, args=(sem,))
+with sem:
+    pass
+
+# --- asyncio ---
+import asyncio
+sem = asyncio.Semaphore(10) # Limit 10 concurrent coroutines
+async def fetch():
+    async with sem:
+        pass
+```
+
+#### Event
+
+-> communication signal. One thread signals an event, and other threads wait for it.
+**For** coordinating state changes `EX: "Stop" signals or "Initialization Complete", "Shutdown" signal to stop background workers.`
+
+**Example**
+
+```python
+# --- threading ---
+import threading
+
+shutdown_event = threading.Event()
+# Thread 1: Wait for signal
+def worker():
+    while not shutdown_event.is_set():
+        # Do work...
+        pass
+
+# Main thread: Trigger signal
+shutdown_event.set()
+
+
+# --- multiprocessing ---
+import multiprocessing
+evt = multiprocessing.Event()
+# Signals across process boundaries
+def worker():
+    evt.wait()
+
+evt.set()
+
+# --- asyncio ---
+import asyncio
+evt = asyncio.Event()
+async def task():
+    await evt.wait() # Non-blocking wait
+
+evt.set() # wakes up all waiting coroutines
+```
+
+#### Condition
+
+-> Event + Lock.
+**For** making a thread wait for a specific state change / condition to become true `EX: Producer-Consumer pattern -> wait for "buffer not empty".`
+
+**Example**
+
+```python
+# --- threading ---
+import threading
+condition = threading.Condition()
+items = []
+
+def consumer():
+    with condition:
+        while not items:
+            condition.wait()  # Releases lock and sleeps
+        item = items.pop()
+        return item
+
+def producer(item):
+    with condition:
+        items.append(item)
+        condition.notify()  # Wakes up one waiting thread
+
+
+# --- multiprocessing ---
+import multiprocessing
+cond = multiprocessing.Condition()
+# Works exactly like threading, but uses OS-level sync
+
+
+# --- asyncio ---
+import asyncio
+cond = asyncio.Condition()
+async def consumer():
+    async with cond:
+        while not items:
+            await cond.wait()
+        return items.pop()
+```
+
+-> https://docs.python.org/3/library/threading.html#condition-objects
+**NB!** Because Python uses "Signal-and-Continue" semantics, always use a `while` loop to check the condition after waking up, as another thread might have changed the state during that time.
+
+#### Barrier
+
+-> A "join" point.
+**For** ensuring a fixed number of threads reaching a certain point in execution before any of them can proceed. Useful for phase-based parallel algorithms.
+
+A synchronization point for a fixed number of threads. No thread proceeds until the required number of threads have all called `wait()`.
+
+**Example**
+
+```python
+# --- threading ---
+import threading
+barrier = threading.Barrier(3)
+def worker():
+    print("At barrier")
+    barrier.wait()  # Blocks until 3 threads call this
+    print("Passed barrier")
+
+# --- multiprocessing ---
+import multiprocessing
+barrier = multiprocessing.Barrier(3)
+def worker():
+    print("At barrier")
+    barrier.wait()  # Blocks until 3 processes call this
+    print("Passed barrier")
+
+# --- asyncio ---
+import asyncio
+barrier = asyncio.Barrier(3)
+async def task():
+    print("At barrier")
+    await barrier.wait()
+    print("Passed barrier")
+```
+
+## Inter-Process Communication (IPC)
+
+Since processes do not share memory, they must use explicit OS-level channels to communicate. Which is also why, it is mainly mentioned in scope of multi-process or multi-instance systems.
+-> [YouTube](https://www.youtube.com/watch?v=Y2mDwW2pMv4)
+-> [python documentation - Exchanging objects between processes](https://docs.python.org/3/library/multiprocessing.html#exchanging-objects-between-processes)
+
+| Tool              | Complexity | Speed     | Use Case                                                       |
+| ----------------- | ---------- | --------- | -------------------------------------------------------------- |
+| **Pipes**         | Medium     | High      | Simple 1-to-1 communication between parent & child process.    |
+| **Queues**        | Low        | Medium    | Multi-worker architectures, task distribution.                 |
+| **Shared Memory** | High       | Very High | Large datasets (NumPy, Images) where copying is too slow.      |
+| **Sockets**       | High       | Medium    | Communication between different machines / decoupled services. |
+
+In a multi-process environment, memory is isolated. Unlike threading, where variables are shared, processes require explicit mechanisms provided by the Operating System to exchange data.
+
+_Message Passing_ -> Sending data from one process to another. OS / high-level library handles underlying synchronization & serialization.
+
+- **Pipes** -> direct, usually buffered, communication channel between two processes.
+- **Queues** -> higher-level abstraction built on top of pipes and locks, handle all necessary locking internally
+  -> _preferred method_ for multi-producer, multi-consumer scenarios.
+
+**Python Pipes**
+
+- In Python's `multiprocessing`, a pipe returns two connection objects representing the two ends. By default, it is **duplex** (bidirectional).
+- If two processes try to read from / write to the same end of the pipe simultaneously, data corruption can occur -> _use only for point-to-point communication_.
+
+```python
+from multiprocessing import Process, Pipe
+
+def worker(conn):
+    conn.send([42, None, 'hello'])
+    conn.close()
+
+if __name__ == '__main__':
+    parent_conn, child_conn = Pipe()
+    p = Process(target=worker, args=(child_conn,))
+    p.start()
+    print(parent_conn.recv())   # Output: [42, None, 'hello']
+    p.join()
+```
+
+**Python Queues**
+
+- Queues handle all necessary locking internally.
+- Objects put into a `multiprocessing.Queue` are serialized using `pickle`.
+- When you `put()` an item, background thread flushes data into a pipe.
+
+```python
+from multiprocessing import Process, Queue
+
+def producer(q):
+    q.put("Data from producer")
+
+def consumer(q):
+    data = q.get()
+    print(f"Consumed: {data}")
+
+if __name__ == '__main__':
+    queue = Queue()
+    p1 = Process(target=producer, args=(queue,))
+    p2 = Process(target=consumer, args=(queue,))
+    p1.start(); p2.start()
+    p1.join(); p2.join()
+```
+
+> [!warning]+ Python specifics
+> **NB!** If a process tries to `put()` massive amount of data into a Pipe/Queue and the other process doesn't `get()` it immediately, the buffer fills up and the sender hangs indefinitely.
+> **NB!** Not all Python objects are `pickle`-able -> You _cannot send objects that cannot be serialized_ across process boundaries.
+> `EX: database connections, lambda functions, open file handles`
+
+**Shared memory** -> the fastest form of IPC, just a block of RAM mapped into multiple processes + (usually) access locks.
+
+- (++) avoids overhead of copying data between kernel and user space
+- (++) bypasses serialization
+- (--) as manual as possible, often restricted to shared arrays/buffers, complex to handle and decouple later.
+
+**Shared Memory in Python**
+Data can be stored in a shared memory map using `Value` or `Array`:
+
+```python
+from multiprocessing import Process, Value, Array
+
+def f(n, a):
+    n.value = 3.1415927
+    for i in range(len(a)):
+        a[i] = -a[i]
+
+if __name__ == '__main__':
+    # shared objects will be process and thread-safe.
+    num = Value('d', 0.0)  # d - double precision float
+    arr = Array('i', range(10))  # i - signed integer
+
+    p = Process(target=f, args=(num, arr))
+    p.start()
+    p.join()
+
+    print(num.value) # -> 3.1415927
+    print(arr[:]) # -> [0, -1, -2, -3, -4, -5, -6, -7, -8, -9]
+```
+
+For more flexibility, `multiprocessing.sharedctypes` supports the creation of arbitrary ctypes objects allocated from shared memory.
+
+**Sockets** -> for bidirectional network communication, allow communication between processes on the same machine or across a network.
+
+- _Stream Sockets (TCP)_ -> Connection-oriented, reliable, byte-stream based.
+- _Datagram Sockets (UDP)_ -> Connectionless, faster, but unreliable.
+- _Unix Domain Sockets_ -> Specialized socket for IPC on the same host.
+  `faster than TCP as it skips the network stack`
+
+**Example**
+
+```python
+import socket
+
+# Server logic (simplified)
+def run_server():
+    # AF_INET = IPv4, SOCK_STREAM = TCP
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        s.bind(('localhost', 65432))
+        s.listen()
+        conn, addr = s.accept()
+        with conn:
+            data = conn.recv(1024)
+            conn.sendall(data) # Echo back
+
+# Client logic
+def run_client():
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        s.connect(('localhost', 65432))
+        s.sendall(b'Hello, World')
+        data = s.recv(1024)
+    print(f"Received {data!r}")
+```
+
+# Python Specifics
+
+| If the task is...            | Use...            | Why?                                                                                            |
+| :--------------------------- | :---------------- | :---------------------------------------------------------------------------------------------- |
+| **CPU-Bound** (Math, Images) | `multiprocessing` | Bypasses the GIL by using multiple interpreters.                                                |
+| **I/O-Bound** (Files, DB)    | `threading`       | Simple, lower overhead than processes, GIL is released.                                         |
+| **High-Concurrency I/O**     | `asyncio`         | Most efficient; handles thousands of connections in one thread.                                 |
+| **Shared State**             | **Locks/Queues**  | Ensures data integrity and prevents race conditions, and migrate-able to multi-instance system. |
+
+## The GIL
+
+For an experienced developer, the GIL is often the most misunderstood part of Python. It is not a "bug" but a design choice in CPython.
+
+**Global Interpreter Lock (GIL)** -> **mutex** that prevents multiple threads from executing Python bytecode simultaneously
+-> [YouTube](https://www.youtube.com/watch?v=UXwoAKB-SvE)
+
+- Ensures thread-safe memory management - reference counting.
+- Provides a simple way to ensure C-extensions are thread-safe by default.
+
+GIL does **not** hinder performance in case of:
+
+1. **I/O-Bound Tasks** -> When thread performs I/O (network requests, disk reads, `time.sleep()`), it explicitly _releases GIL_ while waiting for OS to respond. Other threads can run Python code.
+2. **Specific C-Extensions** -> `NumPy, Pandas, OpenCV, etc.` perform heavy computations in C/C++, written to release GIL before starting computation and re-acquire it only when they need to return a Python object.
+3. **Multiprocessing** -> Since GIL is per-interpreter, starting a new process via `multiprocessing` module creates a completely new instance of Python interpreter, each with its own GIL.
+
+> [!info]+ Impact:
+>
+> - **Threads** are excellent for **I/O-bound** tasks (waiting for network/disk) because the GIL is released during I/O.
+> - **Threads** are useless for **CPU-bound** tasks; they can actually be slower than serial execution due to context-switching overhead.
+>
+> While `fork()` uses Copy-on-Write to save memory, Python's **Reference Counting** triggers a "write" to a memory page every time an object is read (to increment the count). This effectively forces a memory copy, reducing the efficiency of `fork`.
+>
+> **NB!** GIL does not make code thread-safe!
+> EX: `x += 1` is not atomic => fetch `x`, add 1, store back.
+> The GIL can be released between these bytecode instructions.
+
+## Copy-on-Write (COW)
+
+-> see #Process Creation above.
+`fork()`, instead of duplicating entire memory, maps the same memory pages into both processes. Memory is actually copied if and when one of the processes tries to modify (write to) a page.
+
+It seems to be effective, but incrementing _reference count_ is a write operation -> triggers the OS to copy the page, effectively defeating the memory-saving benefits of COW.
+
+# AsyncIO
+
+`asyncio` is Python's standard library for writing concurrent code using the `async/await` syntax. It implements the general Event Loop architecture with Python-specific protocols.
+
+- Async is smart waiting, not parallelism. Use `multiprocessing` for CPU-bound tasks.
+- `await` acts as a `yield` to the Event Loop.
+- Tasks are the unit of concurrency -> use `asyncio.gather()` or `TaskGroup` for management.
+- Standard libraries `EX: requests` must be replaced by async counterparts `EX: aiohttp` to avoid blocking.
+
+**Event Loop** is the core scheduler -> monitors events and wakes up the corresponding coroutines.
+
+Starting an `asyncio` program:
+
+```python
+import asyncio
+
+async def main():
+    await asyncio.sleep(1)
+
+# Recommended (3.7+)
+if __name__ == "__main__":
+    asyncio.run(main())
+
+# Manual/Low-level
+loop = asyncio.get_event_loop()
+try:
+    loop.run_until_complete(main())
+finally:
+    loop.close()
+```
+
+### Coroutines and Awaitables
+
+-> [Python Docs: Coroutines and Tasks](https://docs.python.org/3/library/asyncio-task.html)
+
+- _Coroutine Function_: Defined with `async def`. It acts as a blueprint.
+- _Coroutine Object_: Returned when calling a coroutine function. **Calling the function does not execute it.**
+
+```python
+async def my_func():
+    return 42
+
+coro = my_func()
+# Returns a coroutine object; nothing is executed yet
+```
+
+Generators and Coroutines both utilize state machines but differ in purpose:
+
+- _Generators_: Use `yield` to produce a stream of values.
+- _Coroutines_: Use `await` to consume values or wait for events. Native coroutines (`async def`) allow for specialized compiler optimizations.
+
+An object is **awaitable** if it can be used in an `await` expression.
+
+1. _Coroutines_: Native coroutines.
+2. _Tasks_: Scheduled coroutines.
+3. _Futures_: Low-level placeholders for results.
+4. Any object implementing the `__await__` magic method.
+
+#### Task Objects
+
+_Task_ is a wrapper for a coroutine that schedules it to run on the event loop concurrently.
+
+```python
+async def background_job():
+    await asyncio.sleep(5)
+    print("Job done")
+
+async def main():
+    # Schedule and continue immediately
+    task = asyncio.create_task(background_job())
+    print("Doing other things...")
+    await task
+```
+
+<PythonExecution
+  mode="EXAMPLE"
+  task="Schedule concurrent coroutines"
+  description="The event loop overlaps two waits and returns results in input order."
+  code={asyncTasks}
+/>
+
+#### Future Objects
+
+Represent a result that hasn't arrived yet.
+
+- **NB!** In high-level code, use **Tasks**. Futures are primarily for library authors to bridge callback-based code with `async/await`.
+
+```python
+import asyncio
+
+async def set_after(fut, delay, value):
+    await asyncio.sleep(delay)
+    # Set the result of the future
+    fut.set_result(value)
+
+async def main():
+    loop = asyncio.get_running_loop()
+    # Low-level creation of a Future object
+    fut = loop.create_future()
+
+    # Schedule setting the result
+    asyncio.create_task(set_after(fut, 1, 'Future result is ready'))
+
+    # Await the future until its result is set
+    print(await fut) # -> 'Future result is ready'
+```
+
+#### Coroutine and Task Management
+
+`asyncio` provides tools to aggregate results, handle timeouts, and implement _Structured Concurrency_.
+
+| Tool           | Purpose                               | Failure Behavior                                     |
+| -------------- | ------------------------------------- | ---------------------------------------------------- |
+| `gather`       | Aggregate a fixed list of awaitables. | First error bubbles up; others keep running.         |
+| `TaskGroup`    | Structured group of tasks.            | One error cancels all others.                        |
+| `wait`         | Wait for specific conditions.         | Returns `done` and `pending` sets; you decide.       |
+| `as_completed` | Process results one-by-one.           | Exceptions raised when the specific task is awaited. |
+| `wait_for`     | Enforce time limits.                  | Cancels the task on timeout.                         |
+| `shield`       | Prevent cancellation.                 | Ignores cancellation requests from the parent.       |
+| `to_thread`    | Run sync code in thread.              | Exception propagates to caller.                      |
+
+Aggregation tools
+
+- `asyncio.gather(*aws, return_exceptions=False)`: Schedules awaitables and returns results in the same order as input. With `return_exceptions=True` it will return failed executions as exceptions as well.
+- `asyncio.TaskGroup`: Context manager for structured concurrency. Spawning tasks via `tg.create_task()`. If any task fails, all others are automatically cancelled.
+
+Waiting strategies
+
+- `asyncio.wait(aws, timeout=None, return_when=ALL_COMPLETED)`:
+  - `FIRST_COMPLETED` - return as soon as any task finishes.
+  - `FIRST_EXCEPTION` - return if any task raises an error.
+- `asyncio.as_completed(aws, timeout=None)`: Returns an iterator of coroutines yielding results in "first-come, first-served" order.
+
+Safety and lifecycle
+
+- `asyncio.wait_for(aw, timeout)`: Enforces a timeout on a coroutine; cancels the task if limit is reached.
+  `async with asyncio.timeout(seconds)`: for block-level timeouts.
+- `asyncio.shield(aw)`: Protects a coroutine from being cancelled by the caller.
+- `asyncio.to_thread(func, /, *args, **kwargs)`: High-level _wrapper to run synchronous_ functions in a separate thread without blocking the loop.
+
+```python
+async def mock_api(name, delay, fail=False):
+    await asyncio.sleep(delay)
+    if fail: raise ValueError(f"Error in {name}")
+    return f"Result {name}"
+
+# Gather
+results = await asyncio.gather(mock_api("A", 2), mock_api("B", 1))
+
+results = await asyncio.gather(mock_api("A", 2), mock_api("B", 1), return_exceptions=True)
+# that version won't fail and return exception objects
+
+# TaskGroup
+async with asyncio.TaskGroup() as tg:
+    t1 = tg.create_task(mock_api("Good", 1))
+    t2 = tg.create_task(mock_api("Bad", 0.5, fail=True))
+    # If t2 fails, t1 is cancelled immediately
+
+# Timeouts
+try:
+    async with asyncio.timeout(1.0):
+        await mock_api("Slow", 2)
+except TimeoutError:
+    print("Timed out!")
+
+# Sync to Async
+result = await asyncio.to_thread(time.sleep, 2)
+```
+
+### Blocking Tasks
+
+**NB!** **Never call blocking code** (`time.sleep()`, synchronous `requests.get()`) inside the loop, as it halts all concurrent tasks!
+
+`run_in_executor()` offloads blocking code to a `ThreadPoolExecutor` (default) or `ProcessPoolExecutor`.
+
+```python
+import asyncio
+import time
+
+def blocking_io():
+    time.sleep(2)
+    return "Result"
+
+async def main():
+    loop = asyncio.get_running_loop()
+    # Offload to thread pool
+    result = await loop.run_in_executor(None, blocking_io)
+```
+
+### Iterators and Context Managers
+
+Work the same way as synchronous implementations, but internal methods are prefixed with `a` for `a`synchronous.
+
+#### Asynchronous Iterators
+
+_Awaitable_ is a "one-shot" wait ending in a result, while _Async Iterator_ is a protocol for a _sequence_ of awaitables; each loop iteration is an `await`.
+
+Used for data sources where each "next" step involves I/O
+`EX: database streaming`
+
+- `__aiter__`: Returns the iterator.
+- `__anext__`: Returns an awaitable yielding the next value.
+- `StopAsyncIteration`: Signals the end of the stream.
+
+#### Asynchronous Context Managers
+
+For resources requiring async setup/teardown using `__aenter__` and `__aexit__`, function in the same way as standard context managers.
+`EX: DB connections`
+
+```python
+class AsyncDatabase:
+    async def query(self):
+        print("Querying...")
+
+    async def __aenter__(self):
+        await asyncio.sleep(0.5) # Async connect
+        print("Connected")
+        return self
+
+    async def __aexit__(self, exc_type, exc, tb):
+        await asyncio.sleep(0.5) # Async disconnect
+        print("Disconnected")
+
+async def main():
+    async with AsyncDatabase() as db:
+        await db.query()
+        print("Done querying!")
+```

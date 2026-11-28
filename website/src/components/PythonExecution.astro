@@ -1,9 +1,15 @@
 ---
+import type { PythonBenchmarkConfig, PythonExecutionMode } from "../types";
+import { Code } from "astro:components";
+
 interface Props {
   code: string;
   task?: string;
   description?: string;
-  cases?: { input: string; expected: string }[];
+  cases?: { inputs: unknown[]; expected: unknown }[];
+  mode?: PythonExecutionMode;
+  benchmark?: PythonBenchmarkConfig;
+  storageKey?: string;
 }
 
 const {
@@ -11,8 +17,17 @@ const {
   task = "Python task",
   description = "Run the displayed code in an isolated Pyodide worker.",
   cases = [],
+  mode = "TASK",
+  benchmark,
+  storageKey,
 } = Astro.props;
-const config = JSON.stringify({ code, cases });
+const config = JSON.stringify({
+  code,
+  storageKey: storageKey ?? `${mode}:${task}`,
+  cases,
+  mode,
+  benchmark,
+});
 ---
 
 <section
@@ -21,131 +36,499 @@ const config = JSON.stringify({ code, cases });
   data-config={config}
 >
   <div class="border-b-2 border-neutral-200 px-4 py-4">
-    <p class="text-sm font-bold text-blue-500">Python task</p>
+    <p class="text-sm font-bold text-blue-500">
+      {mode === "EXAMPLE" ? "Python example" : "Python task"}
+    </p>
     <h2 class="mt-1 text-xl font-bold text-neutral-800">{task}</h2>
     <p class="mt-2 text-sm text-neutral-600">{description}</p>
   </div>
-  <pre
-    class="max-h-96 min-h-64 overflow-auto border-b-2 border-neutral-200 bg-neutral-100 p-4 font-mono text-sm leading-6 text-neutral-800"><code data-code>{code}</code></pre>
-  <div class="flex flex-wrap items-center gap-2 px-4 py-3">
-    <button
-      data-copy-original
-      class="rounded-md border-2 border-neutral-200 bg-neutral-100 px-3 py-1 text-sm font-bold text-blue-500 hover:border-blue-500"
-      >Copy original</button
-    >
-    <button
-      data-copy-code
-      class="rounded-md border-2 border-neutral-200 bg-neutral-100 px-3 py-1 text-sm font-bold text-blue-500 hover:border-blue-500"
-      >Copy code</button
-    >
-    <button
-      data-paste-code
-      class="rounded-md border-2 border-neutral-500 px-3 py-1 text-sm font-bold text-blue-500 hover:border-blue-500"
-      >Paste from clipboard</button
-    >
-    <button
-      data-run
-      class="ml-auto rounded-md border-2 border-neutral-500 px-3 py-1 text-sm font-bold text-blue-500 hover:border-blue-500"
-      >Run tests</button
-    >
-    <span data-status class="w-full text-xs text-neutral-500">Ready</span>
+  <div
+    class="max-h-96 overflow-auto border-b-2 border-neutral-200 bg-neutral-50 [&>pre]:m-0 [&>pre]:rounded-none [&>pre]:px-4 [&>pre]:py-3 [&>pre]:text-[14px]"
+  >
+    <Code code={code} lang="python" theme="github-light" data-code />
   </div>
+  <div class="flex flex-wrap items-center gap-3 px-4 py-3">
+    <div class="flex flex-wrap items-center gap-2">
+      <button
+        data-copy-original
+        class="rounded-md border-2 border-neutral-200 bg-neutral-100 px-3 py-1 text-sm font-bold text-blue-500 hover:border-blue-500"
+        >Copy original</button
+      >
+      <button
+        data-restore-original
+        class="hidden rounded-md border-2 border-neutral-200 bg-neutral-100 px-3 py-1 text-sm font-bold text-blue-500 hover:border-blue-500"
+        >Restore original</button
+      >
+      <button
+        data-copy-code
+        class="rounded-md border-2 border-neutral-200 bg-neutral-100 px-3 py-1 text-sm font-bold text-blue-500 hover:border-blue-500"
+        >Copy code</button
+      >
+      <button
+        data-paste-code
+        class="rounded-md border-2 border-neutral-500 px-3 py-1 text-sm font-bold text-blue-500 hover:border-blue-500"
+        >Paste from clipboard</button
+      >
+      <button
+        data-clear-data
+        class="hidden rounded-md border-2 border-red-200 bg-red-50 px-3 py-1 text-sm font-bold text-red-600 hover:border-red-500"
+        >Clear saved data</button
+      >
+    </div>
+    {
+      (mode === "EXAMPLE" || cases.length > 0) && (
+        <div class="flex items-center">
+          <button
+            data-run-tests
+            class="rounded-md border-2 border-neutral-500 px-3 py-1 text-sm font-bold text-blue-500 hover:border-blue-500"
+          >
+            {mode === "EXAMPLE" ? "Run example" : "Run tests"}
+          </button>
+        </div>
+      )
+    }
+    {
+      benchmark && (
+        <div class="flex flex-wrap items-center gap-2">
+          <label class="grid grid-cols-[auto_1fr] items-center gap-2 text-xs text-neutral-600">
+            minN
+            <input
+              data-benchmark-min
+              type="number"
+              value={benchmark.startN ?? 1}
+              class="w-20 rounded-md border-2 border-neutral-200 px-2 py-1"
+            />
+          </label>
+          <label class="grid grid-cols-[auto_1fr] items-center gap-2 text-xs text-neutral-600">
+            maxN
+            <input
+              data-benchmark-max
+              type="number"
+              value={benchmark.maxN}
+              class="w-20 rounded-md border-2 border-neutral-200 px-2 py-1"
+            />
+          </label>
+          <label class="grid grid-cols-[auto_1fr] items-center gap-2 text-xs text-neutral-600">
+            stepN
+            <input
+              data-benchmark-step
+              type="number"
+              value={benchmark.step ?? 1}
+              class="w-20 rounded-md border-2 border-neutral-200 px-2 py-1"
+            />
+          </label>
+          <button
+            data-run-benchmark
+            class="rounded-md border-2 border-neutral-500 px-3 py-1 text-sm font-bold text-blue-500 hover:border-blue-500"
+          >
+            Run benchmark
+          </button>
+        </div>
+      )
+    }
+    <span
+      data-status
+      class="basis-full text-xs text-neutral-500 lg:flex-1 lg:basis-auto"
+      >Ready</span
+    >
+  </div>
+
+  {
+    benchmark && (
+      <div
+        data-benchmark-chart
+        class="relative hidden h-112 border-t-2 border-neutral-200 p-4"
+      >
+        <div class="absolute inset-x-4 top-4 bottom-16">
+          <canvas
+            class="absolute inset-0"
+            aria-label="Benchmark execution time chart"
+          />
+        </div>
+        <div
+          data-benchmark-legend
+          class="absolute inset-x-4 bottom-4 flex flex-wrap gap-x-4 gap-y-2 text-xs text-neutral-600"
+        />
+      </div>
+    )
+  }
   <div
     data-results
-    class="space-y-2 border-t-2 border-neutral-200 p-4 text-sm text-neutral-600"
+    class="max-h-56 space-y-2 overflow-y-auto border-t-2 border-neutral-200 p-4 text-sm text-neutral-600"
   >
     <p>Results appear here after execution.</p>
   </div>
 </section>
 
 <script>
+  import {
+    CategoryScale,
+    Chart,
+    LineController,
+    LineElement,
+    LinearScale,
+    PointElement,
+    Tooltip,
+  } from "chart.js";
   import { PythonRunner } from "../pythonRunner";
   import { runTestCases } from "../judge";
+  import {
+    escapeHtml,
+    renderExampleResult,
+    renderTestResults,
+    updateDisplayedCode,
+  } from "../pythonExecutionView";
+  import {
+    clearSession,
+    loadSession,
+    saveSession,
+  } from "../pythonExecutionStorage";
+  import {
+    filterBenchmarkDatasets,
+    getBenchmarkEntrypoints,
+  } from "../benchmark";
+  import type { PythonExecutionConfig } from "../types";
+  import {
+    getExecutionPanels,
+    PythonExecutionController,
+  } from "../pythonExecutionController";
 
-  const runner = new PythonRunner();
-  const escapeHtml = (value: string) =>
-    value.replace(
-      /[&<>'"]/g,
-      (character) =>
-        ({
-          "&": "&amp;",
-          "<": "&lt;",
-          ">": "&gt;",
-          "'": "&#39;",
-          '"': "&quot;",
-        })[character] ?? character,
-    );
+  Chart.register(
+    CategoryScale,
+    LineController,
+    LineElement,
+    LinearScale,
+    PointElement,
+    Tooltip,
+  );
+  const benchmarkColors = [
+    "#2563eb",
+    "#dc2626",
+    "#16a34a",
+    "#9333ea",
+    "#ea580c",
+    "#0891b2",
+  ];
+  getExecutionPanels().forEach((panel) => {
+    const config = JSON.parse(
+      panel.dataset.config ?? '{"code":"","mode":"TASK","cases":[]}',
+    ) as PythonExecutionConfig;
+    const runner = new PythonRunner();
+    const benchmarkRunner = new PythonRunner();
+    const controller = new PythonExecutionController(panel, config);
+    const {
+      status,
+      results,
+      clearData,
+      restoreOriginal,
+      chartContainer,
+      canvas,
+      legend,
+      minInput,
+      maxInput,
+      stepInput,
+      codeContainer,
+      copyOriginal,
+      copyCode,
+      pasteCode,
+      runButtons,
+    } = controller.elements;
+    let chart: Chart | undefined;
+    const storageKey = config.storageKey ?? config.mode;
+    const renderLegend = () => {
+      if (!legend || !chart) return;
+      legend.innerHTML = chart.data.datasets
+        .map(
+          (dataset) =>
+            `<span class="inline-flex items-center gap-1"><i class="h-2.5 w-2.5 rounded-full" style="background:${dataset.borderColor}"></i>${escapeHtml(String(dataset.label ?? ""))}</span>`,
+        )
+        .join("");
+    };
 
-  document
-    .querySelectorAll<HTMLElement>("[data-python-execution]")
-    .forEach((panel) => {
-      const config = JSON.parse(
-        panel.dataset.config ?? '{"code":"","cases":[]}',
-      ) as { code: string; cases: { input: string; expected: string }[] };
-      const codePreview = panel.querySelector("[data-code]");
-      const status = panel.querySelector("[data-status]");
-      const results = panel.querySelector("[data-results]");
-      let currentCode = config.code;
+    if (canvas && config.benchmark) {
+      chart = new Chart(canvas, {
+        type: "line",
+        data: {
+          labels: [],
+          datasets: [],
+        },
+        options: {
+          animation: false,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+          },
+          scales: {
+            x: { title: { display: true, text: "Input size (n)" } },
+            y: {
+              title: { display: true, text: "Time (ms)" },
+            },
+          },
+        },
+      });
+    }
 
-      const setStatus = (message: string) => {
-        if (status) status.textContent = message;
-      };
-      const copy = async (value: string, message: string) => {
-        try {
-          await navigator.clipboard.writeText(value);
-          setStatus(message);
-        } catch {
-          setStatus("Clipboard access is unavailable");
+    void loadSession(storageKey)
+      .then((session) => {
+        if (session) clearData?.classList.remove("hidden");
+        if (session?.code) {
+          controller.code = session.code;
+          if (codeContainer)
+            void updateDisplayedCode(codeContainer, controller.code);
         }
-      };
+        if (session?.tests && results) {
+          results.innerHTML = renderTestResults(session.tests);
+        }
+        if (session?.benchmark && chart) {
+          const datasets = filterBenchmarkDatasets(
+            session.benchmark.datasets,
+            getBenchmarkEntrypoints(controller.code),
+          );
+          chart.data.labels = session.benchmark.labels;
+          chart.data.datasets =
+            datasets as unknown as typeof chart.data.datasets;
+          chartContainer?.classList.toggle("hidden", datasets.length === 0);
+          chart.update();
+          renderLegend();
+        }
+      })
+      .catch(() => undefined);
 
-      panel
-        .querySelector("[data-copy-original]")
-        ?.addEventListener("click", () =>
-          copy(config.code, "Original code copied"),
+    clearData?.addEventListener("click", async () => {
+      await clearSession(storageKey).catch(() => undefined);
+      controller.code = config.code;
+      if (results) {
+        results.innerHTML = "<p>Results appear here after execution.</p>";
+      }
+      if (chart) {
+        chart.data.labels = [];
+        chart.data.datasets = [];
+        chart.update();
+        chartContainer?.classList.add("hidden");
+      }
+      clearData.classList.add("hidden");
+      setStatus("Saved data cleared");
+    });
+
+    const setStatus = (message: string) => {
+      if (status) status.textContent = message;
+    };
+    const copy = async (value: string, message: string) => {
+      try {
+        await navigator.clipboard.writeText(value);
+        setStatus(message);
+      } catch {
+        setStatus("Clipboard access is unavailable");
+      }
+    };
+
+    copyOriginal?.addEventListener("click", () =>
+      copy(config.code, "Original code copied"),
+    );
+    restoreOriginal?.addEventListener("click", () => {
+      controller.code = config.code;
+      if (codeContainer)
+        void updateDisplayedCode(codeContainer, controller.code);
+      void saveSession(storageKey, { code: controller.code }).catch(
+        () => undefined,
+      );
+      setStatus("Code restored to original");
+    });
+    copyCode?.addEventListener("click", () =>
+      copy(controller.code, "Code copied"),
+    );
+    pasteCode?.addEventListener("click", async () => {
+      try {
+        const pasted = await navigator.clipboard.readText();
+        if (!pasted.trim()) {
+          setStatus("Clipboard is empty");
+          return;
+        }
+        controller.code = pasted;
+        if (codeContainer)
+          void updateDisplayedCode(codeContainer, controller.code);
+        void saveSession(storageKey, { code: controller.code }).catch(
+          () => undefined,
         );
-      panel
-        .querySelector("[data-copy-code]")
-        ?.addEventListener("click", () => copy(currentCode, "Code copied"));
-      panel
-        .querySelector("[data-paste-code]")
-        ?.addEventListener("click", async () => {
-          try {
-            const pasted = await navigator.clipboard.readText();
-            if (!pasted.trim()) {
-              setStatus("Clipboard is empty");
+        setStatus("Full code pasted");
+      } catch {
+        setStatus("Clipboard access is unavailable");
+      }
+    });
+    runButtons.forEach((runButton) =>
+      runButton.addEventListener("click", async (event) => {
+        const isBenchmarkButton = runButton.hasAttribute("data-run-benchmark");
+        const button = event.currentTarget;
+        if (!(button instanceof HTMLButtonElement)) return;
+        if (isBenchmarkButton && controller.state.benchmarkRunning) {
+          controller.state.stopBenchmark = true;
+          button.textContent = "Stopping...";
+          return;
+        }
+        button.disabled = true;
+        const originalLabel = button.textContent;
+        if (isBenchmarkButton) {
+          controller.state.benchmarkRunning = true;
+          controller.state.stopBenchmark = false;
+          button.disabled = false;
+          button.textContent = "Stop benchmark";
+        }
+        setStatus("Running in isolated worker...");
+        try {
+          if (config.benchmark && isBenchmarkButton) {
+            await clearSession(storageKey);
+            await saveSession(storageKey, { code: controller.code });
+            const { generator } = config.benchmark;
+            const startN = Number(minInput?.value);
+            const maxN = Number(maxInput?.value);
+            const step = Number(stepInput?.value);
+            if (
+              !Number.isInteger(startN) ||
+              !Number.isInteger(maxN) ||
+              !Number.isInteger(step) ||
+              step <= 0 ||
+              startN > maxN
+            ) {
+              setStatus("Invalid benchmark range");
+              controller.state.benchmarkRunning = false;
+              controller.state.stopBenchmark = false;
+              button.disabled = false;
+              button.textContent = originalLabel;
               return;
             }
-            currentCode = pasted;
-            if (codePreview) codePreview.textContent = pasted;
-            setStatus("Full code pasted");
-          } catch {
-            setStatus("Clipboard access is unavailable");
+            chartContainer?.classList.remove("hidden");
+            if (chart) {
+              chart.data.labels = [];
+              chart.data.datasets = [];
+              chart.update();
+            }
+            const measurementCount = Math.floor((maxN - startN) / step) + 1;
+            let lastChartUpdate = performance.now();
+            const entrypoints = getBenchmarkEntrypoints(controller.code);
+            if (!entrypoints.length) {
+              throw new Error("No task_* entrypoints were defined");
+            }
+            const activeEntrypoints = new Set(entrypoints);
+            const timeoutAttempts = new Map<string, number>();
+            if (chart) {
+              for (const name of entrypoints) {
+                const color =
+                  benchmarkColors[
+                    chart.data.datasets.length % benchmarkColors.length
+                  ];
+                chart.data.datasets.push({
+                  label: name,
+                  data: [],
+                  borderColor: color,
+                  backgroundColor: color,
+                  pointRadius: 3,
+                  tension: 0.2,
+                });
+              }
+              renderLegend();
+            }
+            for (let index = 0, n = startN; n <= maxN; index += 1, n += step) {
+              if (controller.state.stopBenchmark || !activeEntrypoints.size)
+                break;
+              setStatus(`Benchmarking ${n}/${maxN}...`);
+              const generated = await benchmarkRunner.run(
+                generator,
+                [n],
+                3000,
+                "task",
+              );
+              if (generated.error || generated.stderr) {
+                throw new Error(generated.error ?? generated.stderr);
+              }
+              if (!Array.isArray(generated.output)) {
+                throw new Error(
+                  "Benchmark generator must return an inputs array",
+                );
+              }
+              const timings = new Map<string, number>();
+              for (const name of activeEntrypoints) {
+                const output = await benchmarkRunner.run(
+                  controller.code,
+                  generated.output,
+                  3000,
+                  name,
+                );
+                if (output.error?.startsWith("Time Limit Exceeded")) {
+                  const attempts = (timeoutAttempts.get(name) ?? 0) + 1;
+                  timeoutAttempts.set(name, attempts);
+                  if (attempts >= 3) activeEntrypoints.delete(name);
+                  continue;
+                }
+                if (output.error || output.stderr) {
+                  throw new Error(
+                    `n=${n}, ${name}: ${output.error ?? output.stderr}`,
+                  );
+                }
+                timings.set(
+                  name,
+                  output.executionTimes?.[name] ?? output.executionTimeMs,
+                );
+              }
+              chart?.data.labels?.push(String(n));
+              for (const dataset of chart?.data.datasets ?? []) {
+                dataset.data.push(timings.get(String(dataset.label)) ?? null);
+              }
+              const isFinalMeasurement = index === measurementCount - 1;
+              if (
+                performance.now() - lastChartUpdate >= 1000 ||
+                isFinalMeasurement
+              ) {
+                chart?.update();
+                lastChartUpdate = performance.now();
+                if (chart) {
+                  await saveSession(storageKey, {
+                    code: controller.code,
+                    benchmark: {
+                      labels: chart.data.labels ?? [],
+                      datasets: chart.data.datasets,
+                    },
+                  }).catch(() => undefined);
+                }
+              }
+            }
+            setStatus(
+              controller.state.stopBenchmark
+                ? "Benchmark stopped"
+                : `Benchmark complete: ${measurementCount} measurements`,
+            );
+          } else if (config.mode === "EXAMPLE") {
+            const output = await runner.run(controller.code);
+            if (results) results.innerHTML = renderExampleResult(output);
+            setStatus(output.error ? "Execution failed" : "Example executed");
+          } else {
+            const output = await runTestCases(
+              runner,
+              controller.code,
+              config.cases,
+              3000,
+              (completed, total) =>
+                setStatus(`Running tests ${completed}/${total}...`),
+            );
+            if (results) results.innerHTML = renderTestResults(output);
+            void saveSession(storageKey, {
+              code: controller.code,
+              tests: output,
+            }).catch(() => undefined);
+            setStatus("Tests complete");
           }
-        });
-      panel
-        .querySelector("[data-run]")
-        ?.addEventListener("click", async (event) => {
-          const button = event.currentTarget;
-          if (!(button instanceof HTMLButtonElement)) return;
-          button.disabled = true;
-          setStatus("Running in isolated worker...");
-          const output = await runTestCases(
-            runner,
-            currentCode,
-            config.cases.length ? config.cases : [{ input: "", expected: "" }],
-          );
-          if (results)
-            results.innerHTML = output
-              .map(
-                (test, index) =>
-                  `<div class="flex items-center justify-between rounded-lg bg-neutral-100 px-4 py-3"><span><b class="${test.passed ? "text-green-600" : "text-red-600"}">${test.passed ? "PASS" : "FAIL"}</b> <span class="ml-2 text-neutral-600">Case ${index + 1}</span></span><span class="font-mono text-xs text-neutral-500">${escapeHtml(test.error ?? `${test.actual} · expected ${test.expected} · ${test.executionTimeMs}ms`)}</span></div>`,
-              )
-              .join("");
-          setStatus(
-            `${output.filter((test) => test.passed).length}/${output.length} passed`,
-          );
+          controller.state.benchmarkRunning = false;
+          controller.state.stopBenchmark = false;
           button.disabled = false;
-        });
-    });
+          button.textContent = originalLabel;
+        } catch (error) {
+          controller.state.benchmarkRunning = false;
+          controller.state.stopBenchmark = false;
+          button.disabled = false;
+          button.textContent = originalLabel;
+          setStatus(error instanceof Error ? error.message : String(error));
+          button.disabled = false;
+        }
+      }),
+    );
+  });
 </script>

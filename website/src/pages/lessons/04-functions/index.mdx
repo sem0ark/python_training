@@ -1,0 +1,319 @@
+---
+layout: ../../../layouts/LectureLayout.astro
+title: Functions in Python
+---
+
+import PythonExecution from "../../../components/PythonExecution.astro";
+import argumentsExample from "./examples/arguments.py?raw";
+import closure from "./examples/closure.py?raw";
+import decorator from "./examples/decorator.py?raw";
+
+# 04: Functions in Python
+Functions are defined using the `def` keyword.
+```python
+def function(parameters):
+    """Optional Docstring"""
+    return value
+
+def procedure(): # returns None
+    step1()
+    step2()
+    # If no "return" statement is reached, the function returns "None".
+```
+
+In Python, functions are **first-class objects**, meaning they can be:
+- Assigned to variables.
+- Stored in data structures (lists, dicts).
+- Passed as arguments to other functions (**Higher-order functions**).
+- Returned from other functions.
+
+Main function metadata:
+- `__name__` - original name of the function.
+- `__qualname__` "qualified" name (useful for nested functions/classes), includes namespace names.
+- `__doc__` - doc-string, if defined.
+
+`callable(obj)` returns `True` *if object implements `__call__`*. Defining `__call__` allows *class instances to behave as functions*.
+
+### Function arguments
+We can define *6 types* of function arguments, based on the their position and syntax. We can group them into:
+- *Positional* arguments - assigned based on order.
+- *Keyword* arguments - assigned by explicit parameter names.
+  Keyword arguments **must** follow positional arguments in a call.
+
+```python
+def complex_function(pos_only, /, pos_or_kw, *args, kw_only, **kwargs):
+    """
+    pos_only:   Must be passed by position (before /)
+    pos_or_kw:  Can be passed by position OR name (between / and *)
+    *args:      Collects extra positional arguments into a tuple
+    kw_only:    Must be passed by name (after *)
+    **kwargs:   Collects extra keyword arguments into a dictionary
+    """
+    print(f"{pos_only=}, {pos_or_kw=}, {args=}, {kw_only=}, {kwargs=}")
+```
+
+6 Types of Arguments/Parameters
+1. *Positional-or-keyword* is a default, such can be passed either way.
+2. *Positional-only* are defined before `/`, passed by position.
+3. *Keyword-only* are defined after `*`, passed by name.
+4. `*args_name` collects extra positional arguments into a *tuple*.
+   Note: we can still use singular `*` to ignore any other positional arguments.
+5. `**kwargs` collects extra keyword arguments into a *dictionary*.
+6. *Default parameters* have a fallback value EX: `def f(a=10)`
+   Note: we often use parameters with default values as keyword arguments, while other using as just position-based parameters, though in case of a lot of positional arguments defining them by name is more readable.
+
+```python
+def default_example(a, b=10, *, c=20):
+    print(f"{a=}, {b=}, {c=}")
+
+default_example(5)           # a=5, b=10, c=20
+default_example(5, 50)       # a=5, b=50, c=20
+default_example(5, c=100)    # a=5, b=10, c=100
+```
+
+Usage examples:
+```python
+# Standard mixed call
+complex_function(1, 2, 3, 4, kw_only="A", extra=99)
+#> pos_only=1, pos_or_kw=2, args=(3, 4), kw_only='A', kwargs={'extra': 99}
+
+# Passing 'pos_or_kw' as a keyword
+complex_function(1, pos_or_kw="Hello", kw_only="B")
+#> pos_only=1, pos_or_kw='Hello', args=(), kw_only='B', kwargs={}
+```
+
+```python
+# ERROR: Trying to pass 'pos_only' as a keyword
+complex_function(pos_only=10, pos_or_kw=20, kw_only="C") 
+
+# ERROR: Trying to pass 'kw_only' as a position
+complex_function(1, 2, "A") 
+
+# ERROR: Positional argument after a keyword argument
+complex_function(1, pos_or_kw=2, 3, kw_only="D")
+```
+
+### Mutable Default" Trap
+Default arguments are evaluated only **once** at definition time.
+*Use `None` as a placeholder.*
+```python
+def append_to(element, to=[]):
+    to.append(element)
+    return to
+
+print(append_to(1)) # [1]
+print(append_to(2)) # [1, 2] -- The list persists!
+
+def append_to(element, to=None):
+    if to is None: to = []
+    ...
+```
+
+*TIP:* You can use `*` to unpack iterables into positional arguments and `**` to unpack dicts into keyword arguments.
+
+```python
+lst = [1, 2, 3, 4]
+kw = {"a": 1, "b": 2, "c": 3, "kw_only": "kw_only_argument"}
+complex_function(*lst, **kw)
+#> pos_only=1, pos_or_kw=2, args=(3, 4), kw_only='kw_only_argument', kwargs={'a': 1, 'b': 2, 'c': 3}
+```
+
+<PythonExecution mode="EXAMPLE" task="Use argument kinds" description="Call a function with positional-only, keyword-only, variadic, and default arguments." code={argumentsExample} />
+
+### Lambda Functions
+-> Anonymous, one-line functions defined with `lambda` keyword.
+EX: `lambda arguments: expression` -> returns result of the expression.
+
+Lambdas should be used inline to define a simple operation.
+EX: inside `sorted(key=lambda val: ...)`
+
+NB! *Do not assign a variable to a lambda* `add = lambda x, y: x + y` as it is not "Pythonic". *PEP 8* recommends using `def` for named functions.
+
+### Scopes and Namespaces
+**Namespace**: A mapping from names to objects (implemented as a `dict`).
+EX: Built-in names (e.g., `abs()`), Global names in a module, Local names in a function call.
+
+**Scope**: A textual region of a Python program where a namespace is directly accessible.
+
+#### LEGB Rule
+Python searches for names in this specific order:
+1. **L (Local)** assigned within a function `def / lambda` and not declared global.
+2. **E (Enclosing)** `inner -> outer` in local scope of enclosing func-s.
+3. **G (Global)** assigned at the top-level of a module file or declared `global`.
+4. **B (Built-in)** pre-installed EX: `len`, `range`
+
+**`global x`** - current scope is allowed to **rebind** (assign to) `x` in module-level scope.
+```python
+x = 10
+
+def read_global():
+   print(x) # Works: Reading is allowed
+
+def fail_to_change():
+   x = 20   # Creates a NEW local variable 'x'; global 'x' remains 10
+
+def change_global():
+   global x
+   x = 20   # Rebinds the module-level 'x'
+```
+
+**`nonlocal x`** is used in nested functions to rebind a name in the *nearest* enclosing scope (excluding globals).
+```python
+def outer():
+   count = 0
+   def inner():
+      nonlocal count
+      count += 1
+      return count
+   return inner
+
+counter = outer()
+print(counter()) # 1
+print(counter()) # 2
+```
+
+`globals()` and `locals()`
+- `globals()`: Returns a dictionary of the current module's global symbols.
+- `locals()`: Returns a dictionary of the current local symbols.
+
+`globals() is locals()` returns `True` *only when called at the module level* (outside any function).
+
+```python
+print(globals() is locals()) # True: At the top level, they are the same dict.
+
+def scope_test(arg1):
+   local_var = "I am local"
+   
+   # locals() returns only names defined in this function
+   print(locals()) 
+   # Output: {'arg1': ..., 'local_var': 'I am local'}
+   
+   # globals() returns module-level names (including 'scope_test' itself)
+   print("x" in globals()) # True (if x was defined at top level)
+   
+   print(globals() is locals()) # False
+```
+
+#### Closures and Free Variables
+A function object that "remembers" values in enclosing scopes even if they are no longer in memory are called *clojures* and they have a couple of funny behaviors in python.
+
+*Free variable* - used in a function that is neither defined there nor in the global scope (it is defined in an enclosing function), they are targeted by `nonlocal`.
+
+```python
+def outer(x):
+   def inner():
+      print(x) # 'x' is a free variable
+   return inner
+
+closure_func = outer(10)
+closure_func() # Outputs 10
+```
+
+#### Late Binding
+**NB!** Lambdas and nested functions capture variables by *reference*.
+EX: If a lambda is created inside a loop, it will use *final value*.
+
+```python
+# Goal: Create a list of functions that multiply by 0, 1, 2...
+multipliers = [lambda x: x * i for i in range(5)]
+
+# Expected: multipliers[0](10) -> 0
+# Actual:   multipliers[0](10) -> 40 
+# Why? 'i' is 4 at the end of the loop, and all lambdas point to the same 'i'.
+
+
+# Same with standard functions
+# and it is not only about loops!
+def outer():
+    msg = "Hello"
+    def inner():
+        print(msg)
+    
+    msg = "Goodbye" # Rebinding the variable
+    return inner
+
+func = outer()
+func() # -> "Goodbye"
+
+
+# Fix: Bind 'i' to a local variable 'i=i' at definition time
+multipliers = [lambda x, i=i: x * i for i in range(5)]
+
+print(multipliers[0](10)) # -> 0 (Correct)
+print(multipliers[2](10)) # -> 20 (Correct)
+```
+
+<PythonExecution mode="EXAMPLE" task="Create a closure" description="The returned function remembers the value from its enclosing scope." code={closure} />
+
+Here is a refactored technical guide to **Functional Programming (FP)** in Python. This version focuses on the paradigm's core concepts-immutability, higher-order functions, and lazy evaluation-while integrating your best practices.
+
+## Functional Programming in Python
+
+Python is a multi-paradigm language that treats **functions as first-class objects**. This means functions can be assigned to variables, stored in data structures, passed as arguments, and returned from other functions.
+
+A **Higher-Order Function (HOF)** is a function that either takes a function as an argument or returns one.
+
+EX: `map()`, `filter()`, and **Decorators**.
+
+FP emphasizes *"pure" functions* that do not modify state.
+
+*NB!* Mutable objects (lists, dicts) are passed by reference. Changes inside a function affect the original object.
+
+To protect data, pass a copy (`list[:]` or `dict.copy()`) in case you need to keep data and not sure about function's behavior.
+
+**Recursion** - primary FP tool for iteration.
+*NB!* Python has a recursion limit (~1000). Check/set via `sys.getrecursionlimit()`.
+
+### Functional Utilities
+
+| Function | Description | Pythonic Alternative |
+| :--- | :--- | :--- |
+| `map(f, iter)` | Applies `f` to every item. | **List Comprehension** |
+| `filter(f, iter)` | Keeps items where `f(item)` is `True`. | **List Comprehension** |
+| `zip(*iters)` | Aggregates elements into tuples. | (Standard for parallel iteration) |
+| `reduce(f, iter)` | Cumulative reduction to a single value. | `sum()`, `min()`, `max()` |
+| `partial(f, ...)` | "Freezes" arguments for a new signature. | Better than `lambda` for pinning. |
+
+`partial` vs. `lambda`
+- Use **`lambda`** only for anonymous, one-line logic (e.g., `key` in `sorted()`).
+- Use **`functools.partial`** for pinning arguments. It is more "inspectable" (accessible via `.func` and `.args`) and handles metadata better.
+
+`map`/`filter` - *Comprehensions are more readable and generally faster* in Python because they avoid the overhead of repeated function calls.
+
+### Decorators - Structural HOFs
+Decorators are the most common application of Higher-Order Functions in Python. They wrap a function to inject logic (logging, caching, etc.) without modifying the source.
+
+Universal pattern:
+```python
+from functools import wraps
+
+def decorator(func):
+   # Occurs at only import/load (the "wrap" happens) of function.
+
+   @wraps(func) # Essential: preserves metadata (__name__, __doc__)
+   def wrapper(*args, **kwargs):
+      # Occurs when the function is invoked (the "wrapper" logic runs).
+      # Pre-call logic
+      result = func(*args, **kwargs)
+      # Post-call logic
+      return result
+   return wrapper
+```
+
+<PythonExecution mode="EXAMPLE" task="Apply a decorator" description="Run a wrapped function and preserve its metadata." code={decorator} />
+
+### Other recommendations
+Functions that return `None` to signal failure are error-prone because `None` is falsy (confusable with `0, [], False`). Raise a specific Exception to force the caller to handle the error state.
+
+*NB!* Avoid "Magic Tuples"
+- If a function returns >3 values, do not use unpacking.
+- Return a `dataclass / NamedTuple` - prevents bugs caused by accidental index-swapping.
+
+# Iterating through data
+
+
+
+## Lazy Evaluation (Generators)
+FP often utilizes "lazy" sequences that calculate values only when needed. *Generator Expressions* `(x**2 for x in range(10))` use $O(1)$ space.
+
+**`*args` Trap** - passing a generator to a function using `*args` *exhausts* the generator into a tuple, potentially causing `OutOfMemory` error.

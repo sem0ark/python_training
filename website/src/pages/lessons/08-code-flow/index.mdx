@@ -1,0 +1,280 @@
+---
+layout: ../../../layouts/LectureLayout.astro
+title: Code Flow in Python
+---
+
+import PythonExecution from "../../../components/PythonExecution.astro";
+import flowExample from "./examples/exceptions.py?raw";
+
+# 08: Code flow in Python
+
+**Exceptions in Python**
+
+- What is exception?
+- What are the other use cases except for error handling?
+- What is the `Easier to Ask Forgiveness than Permission` concept?
+- What blocks are used for exception handling? (4 blocks)
+- When code inside of each block is executed?
+- Can there be several `except` blocks?
+- Can we catch multiple exceptions of 2-3 specific types using one `except` block?
+- Exception inheritance tree
+- How can we catch and handle custom exceptions first and then the general one?
+- Can we re-raise an exception? Why would we do it? How to re-raise it without changes in the exception itself?
+- Why catching all exceptions with just bare `except:` block is a bad idea?
+- Exceptions groups
+
+**Context Manager Protocol**
+
+- What is ƒO protocol?
+- In what situations is it useful?
+- How does it work?
+- What is @contextlib.contextmanager? What is its purpose?
+- How to implement your own custom context manager via class?
+- How to implement your own custom context manager via function?
+- What are `__exit__` magic method arguments?
+- When does `__enter__` run?
+- When does `__exit__` run?
+- What is assigned to the variable after `as` instruction?
+- `__exit__` return value
+
+## Python Exceptions
+
+**Exception** -> signal that an event has occurred during program execution that disrupts the normal flow of instructions.
+
+Compared to syntax errors, caught by parser before code runs, _exceptions happen at runtime_.
+
+> Python uses them for internal signaling:
+>
+> - `StopIteration` signals that iterator has no more items.
+> - `SystemExit` raised by `sys.exit()` to shut down program cleanly.
+> - `GeneratorExit` raised when generator/coroutine is closed.
+
+### Pythonic way to handle errors
+
+Often when developing a program, especially with some external resources, it is common to see a lot of checks before an action.
+EX: Checking if a file exists or a key is present before acting.
+
+This can lead to "race conditions" (the file might be deleted between the check and the action).
+
+Common philosophy - _Easier to Ask Forgiveness than Permission_ - Just try the action. If it fails, handle exception -> faster and more reliable way of development.
+
+### `try-except` construct
+
+|           | Timing                                                          |
+| :-------- | :-------------------------------------------------------------- |
+| `try`     | Code with may logic that could fail. **Runs first, always**.    |
+| `except`  | Runs **only if an exception occurred** in the `try` block.      |
+| `else`    | Runs **only if no exception occurred** in the `try` block.      |
+| `finally` | Runs **always**, regardless of what happened. Used for cleanup. |
+
+Exceptions are organized by _class hierarchy_. All commonly used exceptions inherit from from `Exception`
+
+- You can have several `except` blocks.
+- _Catch specific exceptions before general_ ones (parents).
+  `EX: If you catch "Exception" first, "FileNotFoundError" will never be reached.`
+- You can catch multiple types in one line
+  EX: `except (TypeError, ValueError) as e:`
+
+```python
+try:
+    file = open("data.txt", "r")
+    content = file.read()
+    print(content[10])
+except FileNotFoundError:
+    print("File missing!")
+except (IndexError, ValueError) as err:
+    print("Issue with the file content!", err)
+else:
+    print("Read successful!")
+finally:
+    print("Cleaning up resources...")
+```
+
+<PythonExecution mode="EXAMPLE"
+  task="Follow exception and cleanup flow"
+  description="This example handles a specific exception, runs the else branch, and always runs cleanup."
+  code={flowExample}
+/>
+
+### Controlling Exceptions
+
+#### Custom exceptions
+
+When developing domain-specific logic, you would not want to describe all business logic issues with the same `ValueError`, which is why it is common to catch and wrap issues with custom exceptions
+
+To create your own exception, simply inherit from `Exception`.
+
+```python
+class InsufficientFundsError(Exception):
+    """Raised when a bank account withdrawal exceeds balance."""
+    def __init__(self, balance, amount):
+        self.balance = balance
+        self.amount = amount
+        super().__init__(f"Attempted to withdraw {amount} with balance {balance}")
+
+# Usage
+if amount > balance:
+    # more readable for other developers
+    raise InsufficientFundsError(balance, amount)
+    # compared to a ValueError for example
+```
+
+#### Re-raising
+
+Use `raise` without any arguments.
+EX: catch an error, log it, and propagate up.
+
+- Preserves the original traceback.
+
+Using `raise e` starts traceback from current line, losing original source of error, in case we want to transform one error into another, use `raise ... from`.
+
+`raise ... from` allows you to catch a low-level error and raise a domain error while keeping history intact.
+EX: `sqlite3.OperationalError` -> custom `DatabaseError`
+
+```python
+try:
+    process_payment()
+except ConnectionError:
+    log_to_database("Network failed")
+    raise  # The original ConnectionError continues to propagate
+
+
+class MyCustomError(Exception): pass
+
+try:
+    1 / 0
+except ZeroDivisionError as original_error:
+    # Chaining: shows the user the new error,
+    # but keeps the old one in the traceback for debugging.
+    raise MyCustomError("Calculation failed") from original_error
+
+# Python prints:
+# The above exception was the direct cause of the following exception...
+```
+
+Using `raise MyCustomError("Secret error") from None` will hide original error entirely.
+
+#### Exotic constructs
+
+**Exception Groups (Python 3.11+)**
+Used when multiple errors can happen at once -> concurrent code.
+
+- `ExceptionGroup` can store multiple exceptions.
+- `except*` syntax allows to catch specific types out of a group.
+
+Exceptions are matched using same subclass check:
+
+```python
+try:
+    low_level_os_operation()
+    raise ExceptionGroup("Multiple errors", [ValueError(1), TypeError(2)])
+except* OSError as eg:
+    for e in eg.exceptions:
+        print(type(e).__name__)
+except* ValueError as eg:
+    print(f"Caught ValueErrors: {eg.exceptions}")
+except* TypeError as eg:
+    print(f"Caught TypeErrors: {eg.exceptions}")
+```
+
+could output:
+
+```
+BlockingIOError
+ConnectionRefusedError
+OSError
+InterruptedError
+BlockingIOError
+Caught ValueErrors: ...
+Caught TypeErrors: ...
+```
+
+### Why not `except:` ?
+
+Using `except:` catches _everything_, including:
+
+- `KeyboardInterrupt` (Ctrl+C)
+- `SystemExit`
+- other often external things...
+
+-> makes program impossible to kill and hides bugs you didn't anticipate.
+
+> Always catch `Exception` or a specific subclass.
+
+## Context Managers
+
+**Context Managers** automate "setup" & "teardown" in code without requiring manual deallocation.
+
+- Commonly used in `with ...` statements.
+- Ensure that resources are cleaned up correctly even if code crashes.
+
+> Use cases:
+>
+> - Closing file streams.
+> - Releasing database connections.
+> - Unlocking thread locks.
+> - Managing temporary environment changes.
+
+### Inner workings
+
+```python
+class ContextManager:
+    def __enter__(self):
+        return "value"
+
+    def __exit__(self, exc_type, exc_val, exc_tb):
+        return False
+
+with \
+    ContextManager() \  # __enter__ runs when entering with block
+    as cont_value:      # cont_value becomes return value of __enter__, i.e. "value"
+    print(cont_value)   # -> value
+    do_work()
+    # here __exit__ runs regardless of whether we have an error or not.
+```
+
+Protocol relies on two dunder methods.
+
+1. `__enter__(self)`:
+   - Runs at the start of `with` block.
+   - Return value is assigned to variable after **`as`**
+2. `__exit__(self, exc_type, exc_val, exc_tb)`:
+   - Runs at the end of the block.
+   - Exception occurred ?> receives `type, value, traceback`, else all `None`
+   - Want to suppress exception ?> return `True` at the end.
+
+### Class-Based Implementation
+
+-> standard, old-ish way to create a context manager.
+
+```python
+class DatabaseConnection:
+    def __enter__(self):
+        self.conn = connect_to_db()
+        return self.conn  # This is what 'as' receives
+
+    def __exit__(self, exc_type, exc_val, exc_tb):
+        self.conn.close()
+        if exc_type is ValueError:
+            print("Handled a value error internally")
+            return True # Suppress the error
+        return False # Propagate other errors
+```
+
+### Function-Based
+
+For simpler use cases, you can use _generator function_ + `@contextlib.contextmanager`. Everything before `yield` is setup, and everything after is teardown.
+
+```python
+from contextlib import contextmanager
+
+@contextmanager
+def temporary_file():
+    f = open("temp.txt", "w")
+    try:
+        yield f # 'as' variable gets this
+    finally:
+        # This block is guaranteed to run
+        f.close()
+        import os; os.remove("temp.txt")
+```

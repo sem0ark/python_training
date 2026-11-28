@@ -1,0 +1,445 @@
+---
+layout: ../../../layouts/LectureLayout.astro
+title: Classes in Python
+---
+
+import PythonExecution from "../../../components/PythonExecution.astro";
+import classesExample from "./examples/classes.py?raw";
+
+# 07: Classes in Python
+
+**General Class concepts**
+
+- What is class?
+- What is a class instance?
+- What are 'magic methods'?
+- What is the difference between class object and class instance?
+- What does the `__init__` method do?
+- What is `self`? What if I rename `self` to `this`?
+- What are magic attributes?
+- What does `__dict__` attribute of the instance contain?
+- What does `type(obj).__dict__` attribute contain?
+
+**Magic methods**
+
+- What are magic methods?
+- Can we redefine magic methods? Is it okay to do so?
+- What is the difference between `__repr__` and `__str__` ?
+- The purpose of `__call__` magic
+- What is the purpose of following magic methods and how do they work?:
+  - `__getitem__`
+  - `__setattr__`
+  - `__hasattr__`
+  - `__getattribute__`
+  - `__getattr__`
+
+**Class-related decorators**
+
+- Regular (instance) methods:
+  - Which argument should they take first?
+  - Can they be called via `class_instance.<method>`?
+  - Can they be called via `class.<method>`?
+- Class methods (`@classmethod`):
+  - Which argument should they take first?
+  - What is the difference between _cls_ and _self_?
+  - What is the purpose of classmethods?
+  - Can they be called via `class_instance.<method>`?
+  - Can they be called via `class.<method>`?
+- Static methods (@staticmethod):
+  - Which argument should they take first?
+  - Can they be called via `class_instance.<method>`?
+  - Can they be called via `class.<method>`?
+  - What is the difference between static and class methods?
+  - What purpose do they serve?
+- Abstract methods (`@abstractmethod`):
+  - What is an abstract class in Python?
+  - How to make class an abstract one?
+  - What is an abstract method?
+  - How to define an abstract method?
+  - `@abstractmethod` vs `NotImplementedError`
+
+**Multiple inheritance and MRO in Python**
+
+- Is multiple inheritance allowed in Python?
+- What problem arises because of that?
+- How does Python solve this problem?
+- What is MRO?
+- How does the MRO algorithm work?
+- What is `__mro__`?
+- When is `__mro__` calculated?
+- Is it possible to change `__mro__`?
+- What is `super()`, usage and when we need to use it?
+- Basic attribute lookup process starting from instance to mro and object.
+
+**Class** -> blueprint/template for creating objects. It defines attributes/methods that _instances_ created from it will have.
+`EX: "Car" is a class -> defines that every car has a color and a speed, and can "drive."`
+
+While the class is the blueprint, the instance is the actual "house" built from that blueprint.
+`EX: my_car = Car(color="red") -> my_car is an instance of "Car" class.`
+
+In Python, _everything is an object_, including class itself.
+
+- When you define `class Car:`, Python creates an object, assigned to variable name `Car` -> holds methods & class-level variables.
+- When you call `Car()`, you create an instance.
+
+### Defining methods
+
+Actually, the only difference between standard functions and class methods is the first parameter that stores the reference to the current:
+
+- object in case of an instance method -> by PEP8 called `self`.
+- class in case of class object -> commonly called `cls` then.
+
+Python does not mandate the name `self`. You could name it `this`, `me`, or `banana`. However, **PEP 8** strictly demands `self`.
+
+Using anything else will confuse other devs and probably break some linters.
+
+```python
+class Car:
+    def __init__(self):
+        self.max_speed = 123
+        self.current_speed = 0
+
+    def start(current_car, starting_speed):
+        # Still works, but is confusing.
+        current_car.current_speed = 10
+```
+
+EX: When you call `dog.bark()`, Python internally translates this to `DogClass.bark(dog)`. `self` parameter allows to know which dog is barking specifically.
+
+### What are objects?
+
+Actually, objects are mainly the same thing as dictionaries
+
+- `instance.__dict__` stores all attributes stored directly on that specific instance. It does _not_ include methods / class variables.
+- `type(obj).__dict__` contains class-scoped data: methods, docstrings, class-level variables. _Shared by all instances._
+  _NB!_ Do not forget that methods are also stored as values in such dictionary as methods are 1st-class citizens.
+
+```python
+class Dog:
+    species = "Canine" # Class variable
+    def __init__(self, name):
+        self.name = name # Instance variable
+
+rex = Dog("Rex")
+print(rex.__dict__)        # {'name': 'Rex'}
+print(Dog.__dict__.keys()) # Includes 'species', '__init__', etc.
+```
+
+`__dict__` here is a so called _magic attribute_ -> special metadata attributes provided by Python interpreter, denoted by double underscores (dunders). They provide info about the class/instance, etc. We have already seen other ones such as `__doc__` for documentation strings.
+
+## Magic (Dunder) Methods
+
+-> Special methods that start and end with `__`.
+_Not meant to be called directly_, and are used as "hooks" that Python calls automatically when you use specific operation/syntax `EX: +, print(), len(), with ..., etc.`
+
+### `__init__` Method
+
+`__init__` - **initializer** method.
+
+- Automatically called when a new instance of a class is created.
+- Its purpose is to set the initial state (attributes) of instance.
+
+**NB!** It is not technically the "constructor" (that is `__new__`), but for 99% of use cases, we treat it as such.
+
+### `__repr__` & `__str__`
+
+Both return a string representation of the object, but they have different goals:
+
+- **`__str__`** -> for _readable_ string representation. Called by `print()` and `str()`.
+- **`__repr__`** -> for _unambiguous_ string representation for developers and debugging.
+  Ideally, `repr(obj)` should look like code used to create the object.
+
+### `__call__`
+
+->> Functions in Python
+`__call__` method allows instance of class to be _called like a function_
+
+```python
+class Greeter:
+    def __call__(self, name):
+        return f"Hello, {name}!"
+
+say_hi = Greeter()
+print(say_hi("Alice")) # Works like a function!
+```
+
+### Operator overloading
+
+We are able to override all of the operators and functionalities.
+Ones that can be found interesting:
+
+- `__getitem__` -> gives `obj[key]` notation for the object. This is how lists and dictionaries work. If you implement this, your object can become "subscriptable".
+- `__len__` -> allows using `len()` with your object.
+
+Full list of operator-specific dunder methods:
+
+| Category   | Operator | Dunder Method               | Example Use   |
+| ---------- | -------- | --------------------------- | ------------- |
+| Arithmetic | `+`      | `__add__(self, other)`      | `a + b`       |
+|            | `-`      | `__sub__(self, other)`      | `a - b`       |
+|            | `*`      | `__mul__(self, other)`      | `a * b`       |
+|            | `/`      | `__truediv__(self, other)`  | `a / b`       |
+|            | `//`     | `__floordiv__(self, other)` | `a // b`      |
+|            | `%`      | `__mod__(self, other)`      | `a % b`       |
+|            | `**`       | `__pow__(self, other)`      | `a ** b`        |
+| Comparison | `==`     | `__eq__(self, other)`       | `a == b`      |
+|            | `!=`     | `__ne__(self, other)`       | `a != b`      |
+|            | `<`      | `__lt__(self, other)`       | `a < b`       |
+|            | `<=`     | `__le__(self, other)`       | `a <= b`      |
+|            | `>`      | `__gt__(self, other)`       | `a > b`       |
+|            | `>=`     | `__ge__(self, other)`       | `a >= b`      |
+| Bitwise    | `&`      | `__and__(self, other)`      | `a & b`       |
+|            | `\|`     | `__or__(self, other)`       | `a \| b`      |
+|            | `^`      | `__xor__(self, other)`      | `a ^ b`       |
+|            | `~`      | `__invert__(self)`          | `~a`          |
+| Container  | `[]`     | `__getitem__(self, key)`    | `obj[key]`    |
+|            | `in`     | `__contains__(self, item)`  | `item in obj` |
+
+**NB!** Be cautious when using them, as something like operator overloading can make things confusing.
+
+Example:
+
+```python
+# Here defining operator logic is intuitive
+class Matrix:
+    def __add__(self, other):
+        # addition logic goes here...
+
+# Here it may be usable as a shorthand
+# but in real life dogs do not add up...
+class Dog:
+    def __add__(self, other):
+        pass
+```
+
+### Attribute Access
+
+Python provides a specific lifecycle for how it finds attributes (variables/methods) on an object:
+
+| Method             | When is it called?                                                                                                                |
+| :----------------- | :-------------------------------------------------------------------------------------------------------------------------------- |
+| `__getattribute__` | Always, before looking anywhere else.<br></br>_NB!_ Easy to make infinite loop here if trying to redefine                              |
+| `__getattr__`      | Only if not found in instance/class `__dict__`.<br></br>For handling dynamic attributes/proxying `both are hard to maintain though...` |
+| `__setattr__`      | Every time you assign a value `EX: obj.attr = val`                                                                                |
+
+_NB!_ [There is no `__hasattr__`](http://stackoverflow.com/questions/73198894/which-magic-method-does-hasattr-call). Built-in `hasattr(obj, 'attr')` function works by calling `getattr(obj, 'attr')` and seeing if it raises an `AttributeError`.
+
+## Built-in method types
+
+| Feature               | Instance Method        | Class Method (`@classmethod`) | Static Method (`@staticmethod`) |
+| :-------------------- | :--------------------- | :---------------------------- | :------------------------------ |
+| _1st Argument_        | `self` - instance      | `cls` - class                 | no argument                     |
+| _Can access_          | instance & class state | class state only              | no state                        |
+| *Call via *Instance\* | `ins.method()`         | `ins.method()`                | `ins.method()`                  |
+| *Call via *Class\*    | `Class.method(ins)`    | `Class.method()`              | `Class.method()`                |
+| **For**               | Changing object state  | Factory methods / Class state | Utility functions               |
+
+> **Instance methods** - most common
+>
+> - Take `self` as the first argument.
+> - Called via instance `EX: my_obj.method()`.
+>
+> It is possible to also call instance methods via class, as they are assigned to it `EX: MyClass.method(my_obj)`. This is what Python does when you call it via the instance.
+
+> **Class Methods** - defined with `@classmethod` decorator
+>
+> - Bound to _class object_, not the instance.
+> - Take `cls` as 1st argument -> refers to class object.
+> - Can be called both via class `MyClass.method()` or _instance `my_obj.method()`_ `<-` recommended because takes `super()` into account.
+>
+> Why do we need it?
+>
+> - _Factory Methods_ for creating instances using different input types `EX: from_string, from_json`
+> - _Accessing Class State_ to apply changes to all instances
+>   `EX: a global reference to the same loaded tile for a game`
+
+> **Static Methods** - defined with `@staticmethod` decorator
+> A static method is essentially a regular function that happens to live inside a class namespace.
+>
+> - _No special 1st argument_ -> work as normal functions.
+> - Still callable via class or instance when needed.
+> - Knows nothing about the class or instance. it is "isolated"
+>   We are using a class as a namespace in that case, not a place to store state.
+>
+> Often serve as stateless _utility functions_, but still grouped logically under the class name.
+
+```python
+class Employee:
+    standard_raise = 0.05 # Class attribute
+
+    def __init__(self, name, salary):
+        self.name = name
+        self.salary = salary
+
+    # Instance method: Uses 'self' to access specific salary
+    def apply_raise(self):
+        self.salary += self.salary * self.standard_raise
+
+    # Class method: Uses 'cls' to create a new object (Factory)
+    @classmethod
+    def from_string(cls, data_str):
+        name, salary = data_str.split("-")
+        return cls(name, float(salary))
+
+    # Static method: Logic related to employees, but needs no data
+    @staticmethod
+    def is_workday(day):
+        return day.weekday() < 5
+```
+
+<PythonExecution mode="EXAMPLE"
+  task="Inspect class state, dunder methods, and method binding"
+  description="The example is self-contained and demonstrates an instance method, a class method, a static method, and representations."
+  code={classesExample}
+/>
+
+## How inheritance works
+
+### `super()`
+
+-> built-in function used to access parent class methods. It allows to access overridden methods in a class hierarchy without explicitly naming parent class -> more flexible and generic.
+(++) avoid hardcoding parent class names in method calls.
+(++) ensure MRO is respected in complex inheritance hierarchies.
+
+```python
+class A:
+    def greet(self):
+        print("Hello from A")
+
+class B(A):
+    def greet(self):
+        super().greet()  # Calls the greet method from class A
+        print("Hello from B")
+
+b = B()
+b.greet()
+# Output:
+# Hello from A
+# Hello from B
+```
+
+### Method Resolution Order (MRO)
+
+Python supports multiple inheritance and it works the same way a standard inheritance does.
+
+```python
+class A:
+    def greet(self):
+        print("Hello from A")
+
+class B:
+    def greet(self):
+        print("Hello from B")
+
+class C(A, B):
+    pass
+
+c = C()
+c.greet()  # Output: Hello from A (depends on inheritance order)
+```
+
+Main problem - **ambiguity**:
+
+- If multiple parent classes define a method with the same name, it becomes ambiguous which method to call.
+- This is also known as the **diamond problem**.
+
+Example:
+
+```
+   A
+  / \
+ B   C
+  \ /
+   D
+```
+
+In this case, `D` inherits from both `B` and `C`, which in turn inherit from `A`. If `A, B, C` all define `do_work`, which one should `D` use?
+
+MRO is a deterministic order based on **C3 Linearization Algorithm** in which Python resolves methods and attributes in a class hierarchy.
+
+C3 Linearization ensures that:
+
+1. A class appears before its parents.
+2. Parents are in the same order as they are inherited.
+
+`__mro__` attribute contains MRO of a class as a tuple (immutable).
+
+- Calculated when the class is defined.
+- Shows order in which Python will look for methods & attributes when you call them on an instance of the class.
+
+```python
+class A: pass
+class B(A): pass
+class C(A): pass
+class D(B, C): pass
+[x.__name__ for x in D.__mro__]
+# -> ['D', 'B', 'C', 'A', 'object']
+
+class A8:...           #     8
+class A7(A8):...       #    / \
+class A6(A8):...       #   6   7
+class A5(A7):...       #  / \ / \
+class A4(A6, A7):...   # 3   4   5
+class A3(A6):...       #  \ / \ /
+class A2(A4, A5):...   #   1   2
+class A1(A3, A4):...   #    \ /
+class A0(A1, A2):...   #     0
+
+[x.__name__ for x in A0.__mro__]
+# ['A0', 'A1', 'A3', 'A2', 'A4', 'A6', 'A5', 'A7', 'A8', 'object']
+```
+
+### Attribute Lookup Process
+
+When you access attribute/method on an instance in Python:
+
+1. Look for attribute in instance itself `instance.__dict__`.
+2. If not found, look in instance class.
+3. Traverse classes in MRO, checking each parent class in order.
+4. If still not found, raise an `AttributeError`.
+
+Example:
+
+```python
+class A:
+    x = 1
+
+class B(A):
+    pass
+
+b = B()
+print(b.x)  # -> 1; Found in class A
+```
+
+# Other tools for class manipulation
+
+## Abstract Methods & Classes
+
+**Abstract class** -> "formal blueprint"
+
+- Defines some methods that _must_ be implemented by any subclass.
+- Abstract class itself cannot be instantiated.
+
+In Python, we use the `abc - Abstract Base Classes` module.
+
+```python
+from abc import ABC, abstractmethod
+
+class Shape(ABC): # Inheriting from ABC makes this an abstract class
+    @abstractmethod
+    def area(self):
+        pass
+```
+
+It is a method declared in the base class act as a _contract_.
+`EX: Any class that wants to be 'Shape' must implement an 'area' method, or I won't let program run.`
+
+Note: though they were quite applicable in Java, C++, etc. I have not seen much usable code in python with abstract classes. `NotImplementedError` + linter was fine most of the time.
+
+```python
+def area(self):
+    raise NotImplementedError("Subclasses must implement this!")
+```
+
+- **`NotImplementedError`** gives **runtime** check. Error only happens when you actually try to call the method.
+- **`@abstractmethod`** gives **creation-time** check. Python will raise a `TypeError` the moment you try to instantiate the class if it has unimplemented abstract methods. Considered safer as it catches design errors early.

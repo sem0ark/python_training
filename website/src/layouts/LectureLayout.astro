@@ -1,19 +1,59 @@
 ---
 import Layout from "./Layout.astro";
+const base = import.meta.env.BASE_URL.endsWith("/")
+  ? import.meta.env.BASE_URL
+  : `${import.meta.env.BASE_URL}/`;
+const lessons = [
+  ["01-introduction", "Introduction to Python"],
+  ["02-algorithms", "Overview of algorithms"],
+  ["03-data-types", "Python data types"],
+  ["04-functions", "Functions and iteration"],
+  ["05-imports", "Python imports and dependencies"],
+  ["06-oop", "Object-oriented programming"],
+  ["07-classes", "Classes in Python"],
+  ["08-code-flow", "Code flow in Python"],
+  ["09-memory", "Memory management"],
+  ["10-multitasking", "Multitasking"],
+  ["11-testing", "Python testing"],
+  ["12-types-dataclasses", "Types and dataclasses"],
+] as const;
+const slug = Astro.url.pathname.split("/").filter(Boolean).at(-1);
+const currentIndex = lessons.findIndex(([lessonSlug]) => lessonSlug === slug);
+const previous = currentIndex > 0 ? lessons[currentIndex - 1] : undefined;
+const next = currentIndex >= 0 ? lessons[currentIndex + 1] : undefined;
 ---
 
 <Layout>
   <main class="min-h-dvh">
-    <nav class="border-b-2 border-b-neutral-300 bg-white px-6 py-4">
-      <div class="mx-auto flex max-w-7xl items-center justify-between text-sm">
-        <a
-          href={import.meta.env.BASE_URL}
-          class="font-bold text-blue-500 hover:text-blue-600">PyJudge</a
-        >
-        <span class="text-neutral-500">Algorithms / Lecture 02</span>
-      </div>
-    </nav>
     <article class="prose prose-neutral mx-auto max-w-4xl px-6 py-8">
+      <nav
+        class="not-prose mb-8 flex items-center justify-between gap-4 border-b border-neutral-200 pb-5 text-sm"
+      >
+        {
+          previous ? (
+            <a
+              class="max-w-[45%] text-blue-600 hover:text-blue-700"
+              href={`${base}lessons/${previous[0]}`}
+            >
+              <span class="font-bold">← {previous[1]}</span>
+            </a>
+          ) : (
+            <span />
+          )
+        }
+        {
+          next ? (
+            <a
+              class="max-w-[45%] text-right text-blue-600 hover:text-blue-700"
+              href={`${base}lessons/${next[0]}`}
+            >
+              <span class="font-bold">{next[1]} →</span>
+            </a>
+          ) : (
+            <span />
+          )
+        }
+      </nav>
       <slot />
     </article>
   </main>

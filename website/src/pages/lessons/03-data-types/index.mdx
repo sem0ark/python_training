@@ -1,0 +1,713 @@
+---
+layout: ../../../layouts/LectureLayout.astro
+title: Python Data Types
+---
+
+import PythonExecution from "../../../components/PythonExecution.astro";
+import mutability from "./examples/mutability.py?raw";
+import text from "./examples/text.py?raw";
+import collectionTypes from "./examples/collection-types.py?raw";
+
+# 03: Python Data Types
+
+# 1: Basic types overview
+In Python, everything is an object, and all objects have a specific **type**. Understanding the various types of objects, their categories, and their characteristics allows more "Pythonic" code.
+
+## Theory
+
+### Flat vs. Container Types
+**Flat Types** hold a single value / atomic data. These are indivisible and do not contain other objects i.e. no references.
+```python
+x = 42  # int
+y = 3.14  # float
+z = True  # bool
+```
+
+**Container Types** can hold other objects, e.g. collections. These are capable of storing multiple elements, which can be of the same or different types.
+`EX: list, tuple, dict, set, frozenset, str`
+```python
+[1, 2, 3]          # list
+(1, "hello", 3.14) # tuple
+{"key": "value"}   # dict
+{1, 2, 3}          # set
+```
+
+### Mutable vs. Immutable
+**Mutable objects** can be modified after they are created.
+Changing object -> same object.
+
+Modifying is faster and more memory-efficient than creating new objects. Use when need a lot of modifications `EX: dynamic arrays, dictionaries`
+
+```python
+lst = [1, 2, 3]
+print(id(lst))  # Memory address of the list
+lst.append(4)
+print(lst)      # -> [1, 2, 3, 4]
+print(id(lst))  # Same memory address (object was modified in place)
+```
+
+**Immutable objects** cannot be modified after they are created.
+Changing object -> new object.
+
+Immutable objects avoid accidental changes and are thread-safe. Usually more efficient when data should not change `EX: keys in a dictionary, strings in functions`
+
+```python
+s = "hello"
+print(id(s))   # Memory address of the string
+s = s + " world"
+print(s)       # -> "hello world"
+print(id(s))   # New memory address (a new object was created)
+
+t = (1, 2, [3, 4])
+t[2].append(5) # tuple's reference to the list hasn't changed.
+# -> (1, 2, [3, 4, 5])
+# Tuple is immutable, but object being pointed to (list) is mutable.
+```
+
+**"Hashable":** Only immutable objects (or containers containing only immutable objects) can be used as dictionary keys / set elements. This is because their *hash value must never change during lifetime*.
+
+<PythonExecution mode="EXAMPLE" task="Observe mutability" description="The list changes in place, while string concatenation creates a new string." code={mutability} />
+
+## Types listing
+-> https://docs.python.org/3/library/stdtypes.html
+
+The principal built-in types are numerics, sequences, mappings, classes, instances and exceptions.
+
+In many numeric contexts, `False` and `True` behave like the integers 0 and 1, respectively. However, relying on this is discouraged; explicitly convert using `int()` instead.
+
+### Numbers
+#### Integer type `int`
+Integers (`int`) are whole numbers that can be positive, negative, or zero. They are of arbitrary precision in Python, meaning their size is limited only by available memory.
+- *Binary* -> prefix `0b, 0B`.
+- *Octal* -> prefix `0o, 0O`.
+- *Hexadecimal* -> prefix `0x, 0X`.
+
+```python
+x = 42            # Decimal
+binary = 0b101010 # Binary representation of 42
+octal = 0o52      # Octal representation of 42
+hexa = 0x2a       # Hexadecimal representation of 42
+
+print(x, binary, octal, hexa)  # -> 42 42 42 42
+```
+
+#### Floating-point type `float`
+Floating-point numbers (`float`) represent real numbers that include a fractional part. They are implemented as double-precision (64-bit) numbers, following the IEEE 754 standard.
+```python
+x = 3.14
+y = 1.0e4    # Scientific notation for 1.0 × 10^4
+print(x, y)  # -> 3.14 10000.0
+```
+
+Common joke `0.1 + 0.2 != 0.3` is due to binary rounding errors.
+-> use `math.isclose()` for comparisons.
+
+#### Complex number type `complex`
+Represents $z = a + bj$
+```python
+z = 3 + 4j
+print(z.real) # 3.0
+print(z.imag) # 4.0
+print(abs(z)) # 5.0 (Calculates the magnitude/hypotenuse)
+```
+
+Complex numbers are immutable and consist of two 64-bit floats. They are used extensively in engineering and Signal Processing (DSP).
+
+#### Boolean type `bool`
+**Boolean** represents `True, False` values and actually a subclass of `int`. Internally, `True == 1` and `False == 0`.
+```python
+  
+print(True + True) # 2
+print(True + 1)  # -> 2
+print(False * 5) # -> 0
+print(isinstance(True, int))  # -> True
+```
+
+#### Other types
+The `decimal.Decimal` data type provides *precise floating-point arithmetic*, useful for financial calculations.
+```python
+from decimal import Decimal
+x = Decimal('0.1') + Decimal('0.2')
+print(x)  # -> 0.3 (precise result)
+```
+
+`fractions.Fraction` for rationals stores numbers as `numerator/denominator` to maintain absolute precision.
+```python
+from fractions import Fraction
+
+Fraction(1, 10) + Fraction(2, 10) == Fraction(3, 10)  # True
+0.1 + 0.2 == 0.3  # False
+```
+
+### "Strings"
+
+#### `str`
+`str` is a sequence of **Unicode characters**. Each character in a `str` is a **symbol** that represents a specific Unicode code point.
+
+```python
+s = "hello"  # str
+b = b"hello" # bytes
+print(type(s), type(b))  # -> <class 'str'> <class 'bytes'>
+```
+
+Strings are compared lexicographically. Each character is compared using its Unicode code point.
+```python
+print("apple" < "banana")  # -> True
+```
+
+*Quotes*:
+- Strings can be enclosed in single quotes (`'`) or double quotes (`"`).
+- Triple quotes (`'''` or `"""`) are used for multi-line strings.
+
+Prefixing a string with `r` - *raw string* - preserves backslashes as literal characters.
+
+```python
+print(r"Newline:\n")  # -> Newline:\n
+```
+
+Unicode escape sequences allow you to represent characters using their code points:
+- `\xNN`: Hexadecimal (2 digits).
+- `\uNNNN`: Hexadecimal (4 digits).
+- `\UNNNNNNNN`: Hexadecimal (8 digits).
+- `\N{CHARACTER NAME}`: Name-based encoding.
+  `"\N{GREEK CAPITAL LETTER DELTA}"`
+
+```python
+print("\u2602")  # -> ☂
+print("\N{GREEK CAPITAL LETTER DELTA}")  # -> Δ
+```
+
+By default, Python concatenates string literals placed next to each other: `("a" "b") == "ab"`. While useful for breaking long strings, it leads to a common bug in lists:
+
+```python
+# The Bug: Missing comma causes two strings to merge
+names = [
+   'Alice',
+   'Bean',
+   'Dilbert' # <-- Missing comma!
+   'Jane'
+] 
+# Result: ['Alice', 'Bean', 'DilbertJane']
+```
+
+
+
+#### `bytes` for handling binary data
+`bytes` object is a sequence of **raw bytes** (8-bit values), typically used for binary data. 1 byte can store 256 different values (0 to 255).
+
+*NB!* *symbol* is a character in a string, whereas a *byte* is a unit of raw data.
+
+### `None`
+Represents the absence of a value or a null value. Example:
+```python
+x = None
+print(type(x))  # -> <class 'NoneType'>
+```
+
+`None` is a **Singleton**. There is only ever one instance of `NoneType` in the entire execution of a Python program. This is why you should always use `if x is None:` instead of `if x == None:`. It is faster (pointer comparison) and safer (classes can override `__eq__`, but they can't override `is`).
+
+### Ellipsis `...`
+Used as a placeholder or for advanced slicing.
+```python
+def func(x=...):
+   if x is ...:
+      print("No value provided")
+
+func()  # -> No value provided
+```
+
+EX: In NumPy, `arr[..., 0]` means "all elements in all previous dimensions, and the first element of the last dimension."
+
+EX (Type Hinting): `Callable[..., int]` means a function that takes any arguments and returns an integer.
+
+### "Objects"
+#### File
+Represents an open file.
+```python
+f = open("test.txt", "r")
+print(type(f))  # -> <class '_io.TextIOWrapper'>
+```
+
+#### Module
+Python **module** is an object that contains Python code, such as functions, classes, or variables. Example:
+```python
+import math
+print(type(math))  # -> <class 'module'>
+```
+  
+Modules are loaded into `sys.modules` and are effectively singletons within a process, so if you modify a module (e.g., `math.pi = 3`), that change persists across the entire application because every file that imports `math` is looking at the same module object.
+
+#### Callable types
+Objects that can be called like functions using parentheses `()`.
+- Functions: Built-in or user-defined functions.
+- Classes: Invoking a class creates an instance.
+- Methods: Bound functions associated with objects.
+- Generators: Functions using `yield`.
+- Objects: Object is callable if it has a `__call__` method.
+
+```python
+def foo():
+    return "Hello!"
+
+print(foo())  # -> Hello!
+```
+
+You can check if an object is callable using the `callable()` function:
+```python
+print(callable(foo))  # -> True
+print(callable(42))   # -> False
+```
+
+This is how you create "*Function Objects*" that maintain state between calls without using global variables.
+```python
+class Adder:
+    def __init__(self, n):
+        self.n = n
+    def __call__(self, x):
+        return self.n + x
+
+add_five = Adder(5)  # acts like a function
+print(add_five(10))  # -> 15
+```
+
+
+# 2: Container types
+-> https://docs.python.org/3/library/collections.html
+
+A **collection** is a data structure that groups multiple values together into a single object. These values can be accessed, modified, or iterated over.
+
+`collections.abc` module provides base classes to test whether an object is a specific type of collection. It also defines abstract base classes (ABCs) that other collection types inherit from.
+
+| Aspect | **Sequence** | **Mapping** | **Set** |
+| --- | --- | --- | --- |
+| Description | Ordered col. of items<br />`EX: list, str, tuple, range` | Col. key-value pairs<br />`EX: dict, defaultdict` | Unordered col. of unique elements<br />`EX: set, frozenset` |
+| **Order** | Maintains order | No guaranteed order | Unordered |
+| **Duplicates** | Allows duplicates | Keys must be unique | No duplicates allowed |
+| **Indexed by** | Integer indices | Keys | Not indexable |
+| ABC | `collections.abc.Sequence` | `collections.abc.Mapping` | `collections.abc.Set` |
+
+We can use `isinstance()` to check if an object belongs to one of these categories:
+```python
+from collections.abc import Sequence, Mapping, Set
+isinstance([1, 2, 3], Sequence)  # -> True
+isinstance({"key": "value"}, Mapping)  # -> True
+isinstance({1, 2, 3}, Set)  # -> True
+```
+
+<PythonExecution mode="EXAMPLE" task="Classify collections" description="Use collections.abc and defaultdict with standard Python containers." code={collectionTypes} />
+
+# 2-1: Hash-... collections
+
+## Dictionaries
+
+### `dict`
+-> mutable, mapping of unique, *hashable* keys to arbitrary values.
+- Average Case (get, search, insert, delete): $O(1)$
+- Worst Case (hash collisions): $O(n)$
+
+#### Hashability & Uniqueness
+**Hashability** requires `__hash__()` (unchanging during lifetime) and `__eq__()` methods for resolving collisions.
+- In case of *Hash Collisions* keys with the same hash value are distinct if `__eq__` returns `False`.
+- If `hash(k1) == hash(k2)` and `k1 == k2`, the new value overwrites the old.
+
+Immutable types `int, float, str, tuple of hashables` are hashable.
+- User-defined classes are hashable by default (using `id()` for hash, identity for `__eq__`).
+  Recap: `id()` returns a unique object identifier (memory address).
+- To make user-defined classes unhashable, set `__hash__ = None`.
+
+Fun example:
+```python
+# True, 1, 1.0 hash to 1 and compare as equal.
+True == 1 == 1.0  # -> True. All are equal.
+
+{True: 'yes', 1: 'no', 1.0: 'maybe'}
+# -> {True: 'maybe'} ???
+```
+
+
+#### Main operations
+**Key Access / Modification**:
+- `d[key]` returns value; raises `KeyError` if not found.
+- `get(key, default)` returns value or `default` if not found.
+- `setdefault(key, default)` returns value; sets `d[key] = default` if not found.
+- `pop(key)` removes and returns value; raises `KeyError` if not found.
+- `update(other)` merges `other` into dictionary in-place.
+
+**Merging Operations (Python 3.9+)**:
+- Union `|`:
+  `a | b` == New dictionary with merged keys (right-hand side wins conflicts).
+- Update `|=`:
+  `a |= b` == Modifies `a` in-place with keys from `b`.
+- Unpacking `**`:
+  `{**a, **b}` == Merges dictionaries into a new object.
+
+#### Usage examples
+Comprehension for a dictionary:
+```python
+squares = {x: x**2 for x in range(5)}
+# {0: 0, 1: 1, 2: 4, 3: 9, 4: 16}
+```
+
+Iteration:
+- `for k in d:` Iterates over *keys*.
+- `for v in d.values():` Iterates over *values*.
+- `for k, v in d.items():` Iterates over *key-value pairs*.
+  EX: `sorted(d.items(), key=lambda x: x[1])`: Sorts by value.
+
+*Sorting & Printing*:
+- `json.dumps(d, indent=4)`: Pretty-prints (requires JSON-serializable keys/values).
+- `pprint.pprint(d)`: Pretty-prints complex/nested Python objects.
+
+### Other "Dictionaries"
+
+#### From `collections`
+
+**`collections.defaultdict(default_factory)`** - `dict` subclass that calls a factory function to supply missing values.
+```python
+from collections import defaultdict
+dd = defaultdict(list)
+dd['dogs'].append('Rufus')
+# Creates list if 'dogs' key is new
+# dd['dogs'] -> ['Rufus']
+```
+
+**`collections.OrderedDict`** - `dict` subclass that remembers insertion order.
+```python
+from collections import OrderedDict
+d = OrderedDict(one=1, two=2)
+d['three'] = 3
+# d.keys() -> odict_keys(['one', 'two', 'three'])
+```
+Can be useful in case we both need list and dict functionality.
+
+**`collections.ChainMap(*maps)`** groups multiple dictionaries into a single, updatable view. Searches linearly; updates affect *first* dictionary in chain.
+```python
+from collections import ChainMap
+dict1 = {'one': 1}
+dict2 = {'two': 2}
+chain = ChainMap(dict1, dict2)
+# chain['one'] -> 1
+# chain['two'] -> 2
+```
+
+#### `types.MappingProxyType`
+A wrapper providing read-only access to a dictionary.
+
+Updates to the original dictionary are reflected in the proxy.
+```python
+from types import MappingProxyType
+writable = {'one': 1}
+read_only = MappingProxyType(writable)
+# read_only['one'] = 2 # TypeError
+
+writable['one'] = 42
+# read_only -> mappingproxy({'one': 42})
+```
+
+## Sets
+
+### Sets (`set`)
+-> mutable, unordered collection of unique, *hashable* objects.
+- Membership check, insertion, deletion: $O(1)$
+- Union, intersection, difference, subset operations: $O(n)$
+
+Comprehension for a set:
+```python
+evens = {x for x in range(10) if x % 2 == 0}
+# {0, 2, 4, 6, 8}
+```
+
+*Binary Operations (Binary Operators)*:
+- Union `|`:
+  `a | b` == elements in `a` or `b` or both.
+- Intersection `&`:
+  `a & b` == elements in both `a` and `b`.
+- Difference `-`:
+  `a - b` == elements in `a` but not `b`.
+- Symmetric Difference `^`:
+  `a ^ b` == elements in either `a` or `b`, but not both.
+
+*Built-in Methods*:
+- `add(element)` adds an element.
+- `remove(element)` removes an element; raises `KeyError` if not found.
+- `discard(element)` removes an element if present; does nothing otherwise.
+- `pop()` removes and returns an arbitrary element.
+- `clear()` removes all elements.
+
+Other:
+- `issubset(other)` returns `True` if the set is a subset of `other`.
+- `issuperset(other)` returns `True` if the set is a superset of `other`.
+
+### `frozenset`
+
+- **Definition**: An immutable version of a set.
+- **Hashable**: Can be used as dictionary keys or elements within other sets.
+- **Mutability**: Cannot be changed after creation. Methods like `add`, `remove`, `discard`, `pop`, `clear` are unavailable.
+   ```python
+   vowels = frozenset({'a', 'o', 'e'})
+   # vowels.add('i') # AttributeError
+   d = {vowels: 'some_value'} # Valid
+   ```
+
+### `collections.Counter` (Multiset/Bag)
+Dictionary subclass for counting hashable objects. Allows duplicate elements with associated counts.
+
+Useful to track element frequencies:
+```python
+from collections import Counter
+inventory = Counter()
+loot = {'blade': 1, 'bread': 3}
+inventory.update(loot)
+# inventory -> Counter({'blade': 1, 'bread': 3})
+inventory.update({'blade': 1, 'apple': 1})
+# inventory -> Counter({'blade': 2, 'bread': 3, 'apple': 1})
+
+len(inventory) # Number of unique elements (3)
+sum(inventory.values()) # Total count of all elements (6)
+```
+
+Note: it is useful for scripts, during the data format investigation in python console, checking the format of a file for example.
+
+# 2-2: List-... collections
+
+## Array-like Data Structures
+### `list`
+-> mutable, ordered dynamic arrays that automatically adjust storage.
+- Access / Update (by index): O(1)
+- Append / Pop (from end): O(1) (Amortized)
+- Insert / Delete / Search: O(n)
+
+```python
+arr = ['one', 'two', 'three']
+print(arr[0])  # 'one'
+
+arr[1] = 'hello'
+print(arr)    # ['one', 'hello', 'three']
+
+del arr[1]
+print(arr)    # ['one', 'three']
+
+arr.append(23)
+print(arr)    # ['one', 'three', 23]
+```
+
+### `tuple`
+-> immutable, ordered collections.
+- Fixed size; elements cannot be added or removed after creation.
+- Faster and more memory-efficient than `list`.
+- Often used for fixed records or as dictionary keys.
+  *NB!* Hashable _only if_ all its elements are hashable.
+
+```python
+arr = 'one', 'two', 'three'
+print(arr[0])  # 'one'
+
+arr[1] = 'hello' # TypeError: 'tuple' object does not support item assignment
+del arr[1]       # TypeError: 'tuple' object doesn't support item deletion
+
+new_arr = arr + (23,) # Creates a new tuple
+print(new_arr)        # ('one', 'two', 'three', 23)
+```
+
+### Slicing `[start:stop:step]`
+Useful for extracting/modifying subsequences, `numpy` takes it even further.
+
+Syntax: `seq[start=0:stop=len(seq):step=1]`
+- `start`: Index to begin slice (inclusive, default is 0).
+- `stop`: Index to end slice (exclusive, default is end of sequence).
+- `step`: Increment between elements (default is 1).
+
+```python
+lst = [0, 1, 2, 3, 4, 5]
+lst[1:4]    # [1, 2, 3] (stop is exclusive)
+lst[::2]    # [0, 2, 4] (every second element)
+lst[::-1]   # [5, 4, 3, 2, 1] (reverse)
+
+
+# "tricks"
+new_list = lst[:] # shallow copy - creates a new object
+lst[1:3] = [7, 8] # replaces a range with a new iterable
+
+# in-place clearing
+del lst[:]
+lst[:] = []
+# better just use lst.clear() though, more readable and obvious
+```
+
+### `*` expressions for unpacking
+```python
+import random
+l = [5, 0, 4, 4, 3, 6, 2, 7, 7, 8]
+l = sorted(l, reverse=True)
+# [8, 7, 7, 6, 5, 4, 4, 3, 2, 0]
+
+biggest, second_biggest, *other = l
+# (8, 7, [7, 6, 5, 4, 4, 3, 2, 0])
+
+biggest, *other, smallest = l
+# (8, [7, 7, 6, 5, 4, 4, 3, 2], 0)
+
+
+*other = l # Syntax Error
+*other, *other2 = l # Syntax Error
+
+```
+
+### Specialized Arrays
+
+#### `array.array`
+-> Typed arrays for basic data types (integers, floats).
+
+- More memory-efficient than `list` for large amounts of numeric data.
+- Constraints: Elements must be of the same machine-level type.
+
+## Specialized datastructures
+### Stacks (last-in, first-out)
+Mainly can just use `list` or `deque`
+
+`list`
+- `append()` and `pop()` (at the end) are amortized O(1).
+- Adding/removing from the beginning (`insert(0, ...)`, `pop(0)`) is O(n) due to element shifting.
+
+```python
+s = []
+s.append('is')
+s.append('sleep')
+s.append('program')
+print(s.pop())  # 'program'
+print(s.pop())  # 'sleep'
+# s.pop()      # 'is'
+# s.pop()      # IndexError: pop from empty list
+```
+
+`collections.deque` - Double-ended queue.
+Supports $O(1)$ (un-amortized) time for adding and removing elements from *either* end.
+
+```python
+from collections import deque
+s = deque()
+s.append('is')
+s.append('sleep')
+s.append('program')
+print(s.pop())  # 'program'
+print(s.pop())  # 'sleep'
+print(s.pop())  # 'is'
+print(s.pop())  # IndexError: pop from an empty deque
+```
+
+`queue.LifoQueue` - stack with thread-safe locking.
+```python
+from queue import LifoQueue
+s = LifoQueue()
+s.put('is')
+s.put('sleep')
+s.put('program')
+print(s.get())   # 'program'
+print(s.get())   # 'sleep'
+# s.get()        # 'is'
+# s.get_nowait() # queue.Empty
+# s.get()        # !! Blocks indefinitely
+```
+
+### Queues (first-in, first-out)
+-> Collection for fast insertion at one end (rear) and fast deletion at the other end (front).
+
+*NB!* In this rare case, `list` is inefficient!
+*Use `collections.deque` for most of such cases.*
+```python
+from collections import deque
+q = deque()
+q.append('is')
+q.append('sleep')
+q.append('program')
+print(q.popleft())  # 'is'
+print(q.popleft())  # 'sleep'
+# q.popleft()       # 'program'
+# q.popleft()       # IndexError: pop from an empty deque
+```
+
+`queue.Queue` -> queue implementation with thread-safe locking.
+```python
+from queue import Queue
+q = Queue()
+q.put('is')
+q.put('sleep')
+q.put('program')
+print(q.get())   # 'is'
+print(q.get())   # 'sleep'
+# q.get_nowait() # queue.Empty
+# q.get()        # !! Blocks indefinitely
+```
+
+### Priority Queues
+-> manages records with totally ordered keys, providing quick access to the record with the smallest/largest key (depends on the implementaion).
+
+Note: Mainly scheduling, planning problems, graph traversal algorithms (A* or heap-Djkstra for example).
+
+`heapq` -> Implements a *minimal* binary heap, typically using a list.
+- Insertion (`heappush`): O(log n).
+- Extraction of smallest element (`heappop`): O(log n).
+
+```python
+import heapq
+q = []
+heapq.heappush(q, (2, 'program'))
+heapq.heappush(q, (1, 'is'))
+heapq.heappush(q, (3, 'sleep'))
+while q:
+   next_item = heapq.heappop(q) # Extracts the smallest element
+   print(next_item)
+
+# (1, 'is')
+# (2, 'program')
+# (3, 'sleep')
+```
+
+`queue.PriorityQueue` -> priority queue with locking for multi-threaded/multi-process computation.
+`Basically heapq + a lock`
+```python
+from queue import PriorityQueue
+q = PriorityQueue()
+q.put((2, 'program'))
+q.put((1, 'is'))
+q.put((3, 'sleep'))
+while not q.empty():
+   next_item = q.get()
+   print(next_item)
+# (1, 'is')
+# (2, 'program')
+# (3, 'sleep')
+```
+
+# 3: Files and I/O
+Always use *context manager* `with open(...) as f:` to ensure files close automatically.
+
+**Modes:**
+- `'r'` - read, read-only access to file
+- `'w'` - write, remove the contents of a file and write something
+- `'a'` - append, write to the end of a file
+- `'rb', 'wb', 'ab'` (can read as "read Bytes, write Bytes, ...")
+  -> binary version of main modes
+- `'r+', 'w+', 'a+'` allows both reading and writing to a file
+
+`flush()` forces data to disk without closing the file.
+
+`read(chunk_size)` allows reading only a part of file each time, allowing consuming huge files, it gets even faster when working with just bytes without unicode conversion.
+
+`str` vs. `bytes`
+- **`str` (Unicode)** is a sequence of *Unicode characters*. It is an abstract representation of text. Each character is a "symbol" representing a Unicode code point.
+- **`bytes` (Binary)** is a sequence of *8-bit values* (integers from 0 to 255). This is how data is actually stored on disk or sent over a network.
+
+```python
+s = "hello"  # str
+b = b"hello" # bytes
+print(type(s), type(b))  # -> <class 'str'> <class 'bytes'>
+
+# To convert between them, you must specify an encoding:
+encoded = s.encode('utf-8') # str -> bytes
+decoded = b.decode('utf-8') # bytes -> str
+```
+
+<PythonExecution mode="EXAMPLE" task="Encode and decode text" description="Convert Unicode text to UTF-8 bytes and back." code={text} />
+
+*TIP:* read about major encodings and their "signs" when accidentally trying to open them as unicode, it and using encoding detector like https://pypi.org/project/charset-normalizer/ allows to quickly debug issues with reading files.

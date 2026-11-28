@@ -1,0 +1,382 @@
+---
+layout: ../../../layouts/LectureLayout.astro
+title: Introduction to Python
+---
+
+import PythonExecution from "../../../components/PythonExecution.astro";
+import values from "./examples/values.py?raw";
+import copying from "./examples/copying.py?raw";
+import bytecode from "./examples/bytecode.py?raw";
+
+# 01: Python language understanding
+
+## Languages overview
+
+### Code execution strategy
+
+| Approach | How It Works | Examples | Performance | Portability |
+|:--- |:--- |:--- |:--- |:--- |
+| Interpreted | Executes source code line-by-line using an interpreter. | Shell scripts (e.g., Bash), PHP | Slow | High |
+| Bytecode + VM | Compiles to bytecode, which is executed by a virtual machine. | Python (CPython), Java, C# | Moderate | High |
+| Compiled to Native Code (AOT) | Compiles source code directly into machine code that runs on the CPU. | C, C++, Go, Rust | Very fast | Low |
+| JIT Compilation | Compiles hot code paths to machine code at runtime. | JavaScript (V8, SpiderMonkey), PyPy, Java (JVM), .NET | Fast | High |
+| Hybrid | Combines bytecode compilation with interpretation and runtime optimizations (JIT). | Java, PyPy, MATLAB | Fast | High |
+| Transpilation | Translates source code from one language to another. | TypeScript, Transcrypt | Variable | High |
+
+To learn more about how interpreters and interpreted languages work check out:
+- https://craftinginterpreters.com/contents.html
+- https://interpreterbook.com/
+- https://en.wikibooks.org/wiki/Write_Yourself_a_Scheme_in_48_Hours
+
+### Typing Strategy
+`Typing: (weak)strong/(static)dynamic/ex(implicit) ? What is applicable to Python?`
+
+**Dynamic** -> code is checked at runtime -> no need to specify data types. 
+- variables can store any data changeable this at runtime.
+- speeds up development -> reuse existing variables to store new values.
+
+**Static** -> checks are performed before running program
+- all variable details and data types must be known before compiling.
+- Can *handle most bugs* in the code during compilation.
+
+**Strong** -> doesn't permit mixing types in expressions
+-> no implicit casts of types.
+**Weak** -> apply implicit type casts.
+-> output of some expressions may be surprising.
+
+## Meet python
+`What is a translator, interpreter, compiler? What about Python?`
+
+### Python pros and cons
+Python is an easy-to-learn, powerful programming language that is perfect for scripting and rapid development.
+1. General-purpose -> industry-independent language
+2. High-level
+   1. strong abstraction from the computer characteristics 
+   2. resembles natural human language.
+3. Interpreted (partially)
+   1. source code is compiled into bytecode.
+   2. low-level instruction run on *Python virtual machine* (PVM).
+4. Object-oriented -> devises objects with their associated methods to create software programs.
+   *NB!* Python can also be used for functional programming.
+5. Dynamic typing -> performs type checking at runtime.
+
+<PythonExecution mode="EXAMPLE" task="Inspect Python values" description="Run a complete Python program and compare the two lines of output." code={values} />
+
+Just like with any language, you should consider Python's advantages and disadvantages before deciding to use it.
+
+**Advantages:**
+
+> **Easy to learn**
+> Simple and human-language-like syntax, novice programmers can concentrate on fundamentals and good coding practices rather than language structure.
+
+> **Fast development**
+> Simplifies both learning and the development process:
+> - [Standard libraries](https://docs.python.org/3/library/) and extensions in [PyPI](https://pypi.org/) (library of Python packages). 
+> - Frameworks with pre-coded components
+>   EX: [Flask](https://flask.palletsprojects.com/en/2.0.x/) for web-dev
+> 
+> Instead of creating everything from scratch, developers can take advantage of ready-to-use building blocks.
+
+> **Dynamic typing**
+> It automatically assigns the data type during execution. Programmers don't need to worry about declaring variables and their data types.
+
+> **Portability and extensibility to other languages**
+> Python is a platform-independent language -> achieved with bytecode and a PVM that serve as an intermediary between the programmer and the CPU executing the program.
+> 
+> Python can be extended with other languages:
+> - `Cython` for C
+> - `Gython` for Go
+> - `Jython` for Java
+> - `IronPython` for .Net
+> 
+> -> mix languages and cover some places in the application.
+
+> **Free and open source -> free to use and distribute**
+> This is useful for organizations that want to adjust specific behaviors and develop using their own version.
+
+**Problems:**
+
+> **Speed Limitations**
+> -> [Simpler development but slower](https://sites.google.com/site/mindfirellcblog/why-is-python-so-popular-despite-of-being-so-slow)
+> - simpler debugging
+> - performance loss during execution
+> - Dynamic semantics contribute to slowing down execution.
+
+> **No multithreading**
+> Python uses a mechanism called a global interpreter lock (GIL), which allows only one thread to be executed at a time.
+> - bottleneck for multithreading
+> - prevents advantages of multicore processors
+> 
+> Note: This issue is slowly resolved in python >=3.14, but still in progress.
+
+> **High memory consumption**
+> Python has a garbage collector, but doesn't return resources immediately.
+> - If any object has a reference on outdated object, it can't be deleted. 
+> - Python programs tend to run out of memory easily.
+
+> **Ineffective in mobile computing**
+> Python is commonly used in *server-side programming*:
+> - Hardly suitable for client-side computing in mobile applications.
+> - The main reason is Python's low memory efficiency and processing power compared to other languages.
+
+### Use Cases
+- **Web development** (ala more modern Ruby) using frameworks like Django, Flask, FastAPI.
+- **Serverless cloud computing and data processing** (my use case)
+- **Data science and Machine Learning**
+   - NumPy, pandas `Data manipulation and analysis`
+   - Matplotlib, Seaborn `Data visualization`
+   - TensorFlow, PyTorch, Scikit-learn `Machine learning and deep learning`
+- All kinds of scripting for automation, webscraping, repetitive tasks and one-off scripts, system administration.
+
+## How python treats its data?
+In Python, *everything is an object*, including primitive types like integers and strings, as well as more complex types like lists and classes. An object is essentially a container that holds *data* and *behavior* (via methods).
+
+Main internal properties:
+1. **id** -> unique identifier for the object, basically a memory location, used by python interpreter (in case of CPython).
+   ```python
+   x = 10
+   print(id(x))  # Output: Memory address of `x`
+   ```
+1. **Reference Count** - how many references are pointing to the object, used for garbage collection and memory management.
+   ```python
+   import sys
+   x = [1, 2, 3]
+   print(sys.getrefcount(x))  # Output: Reference count of `x`
+   ```
+3. **Type** -> identifies what kind of object it is.
+    ```python
+    x = 42
+    print(type(x))  # Output: <class 'int'>
+    ```
+
+As everything is an object, how should we copy data? We can manually recreate the form of some object or use built-in methods:
+
+| `copy()` | `deepcopy()` |
+| --- | --- |
+| Shared references. | Fully independent copies. |
+| Faster (does not recurse). | Slower (recurses deeply). |
+
+Note: we can even control how object is copied, by specifying `__copy__` method in the object's class.
+
+```python
+from copy import copy, deepcopy
+
+# Original object
+original = [[1, 2], [3, 4]]
+
+# Shallow copy
+shallow = copy(original)
+shallow[0][0] = 99
+print(original)  # Output: [[99, 2], [3, 4]] (nested objects are shared)
+
+# Deep copy
+deep = deepcopy(original)
+deep[0][0] = 42
+print(original)  # Output: [[99, 2], [3, 4]] (nested objects are independent)
+```
+
+A *variable* in Python is just a name that *refers to an object*, they do not hold the value directly but point (hold a reference) to the object in memory.
+- When you assign a value to a variable, Python creates an object to hold the value and binds the variable name to that object.
+- Multiple variables can refer to the same object.
+
+```python
+x = [1, 2, 3]
+y = x
+print(id(x), id(y))  # "x" and "y" refer to the same object
+y is x # -> True
+
+y = [1, 2, 3]
+print(id(x), id(y))  # "x" and "y" refer to different objects
+y is x  # -> False
+y == x  # -> True, lists allow shallow comparison
+```
+
+Key Points:
+- If two objects have the same `id`, they are the *same object* -> `is` returns `True`.
+- If two objects differ in `id`, they are *distinct objects*, even if their values are identical, `is` returns `False`, while `==` will either use `is` logic by default for custom objects or `__eq__` for comparison.
+
+| `==` | `is` |
+| --- | --- |
+| Checks if objects have the same value. | Checks if objects are the same instance. |
+| Compares object contents. | Compare object identity. |
+
+<PythonExecution mode="EXAMPLE" task="Compare shallow and deep copies" description="Observe which nested mutation affects the original object." code={copying} />
+
+Session exercises:
+```python
+import sys
+def check_id_and_refcount(a, b):
+   print(f"id(a)={id(a)}; id(b)={id(b)}")
+   print(f"n_refs(a)={sys.getrefcount(a)}; n_refs(b)={sys.getrefcount(b)}")
+
+check_id_and_refcount(1, 1)
+check_id_and_refcount(65000, 65000)
+check_id_and_refcount('Hello', 'Hello')
+check_id_and_refcount('#hashtag@', '#hashtag@')
+
+print(type(None))
+print(type(None)(), None)
+print(id(type(None)()), id(None))
+```
+
+## Python's internals
+
+### Strange edge cases and optimization outcomes
+As with any actually used programming language, the reality is not that simple and both JIT-ed and just interpreted languages contain a lot of shortcuts, optimizations and other tricks to make the code slightly more efficient.
+
+[Small integer caching](https://stackoverflow.com/questions/15171695/whats-with-the-integer-cache-maintained-by-the-interpreter), [string interning](https://stackoverflow.com/questions/15541404/python-string-interning).
+
+Basically all the things here can be read in something like:
+- [wtfpython github](https://github.com/satwikkansal/wtfpython/tree/master)
+- or [youtube](https://www.youtube.com/watch?v=t863QfAOmlY)
+
+But I have not encountered most of the issues in my daily work at all.
+
+### Bytecode schenanigans (Optional)
+**Python Virtual Machine (PVM)** is the runtime engine that executes Python bytecode. It is a part of the Python interpreter and is responsible for running Python programs.
+
+After Python source code is compiled into bytecode (an intermediate, platform-independent representation), the PVM interprets and executes the bytecode line by line.
+1. Python source code (`.py`) is compiled into *bytecode* `.pyc or .pyo` files.
+2. PVM reads bytecode and executes instructions it contains.
+
+Bytecode is an intermediate language used by the Python Virtual Machine (PVM) and serves as a performance optimization.
+
+This is basically the most common examples of how interpreted languages work in real life.
+
+#### Accessing Bytecode Attributes
+Each Python function has a `__code__` attribute that contains details about the bytecode instructions, constants, and variables used by the function. Let's explore an example:
+
+Example function:
+```python
+def greet(name):
+    return 'Hello, ' + name + '!'
+```
+
+Inspecting Bytecode
+```python
+print(greet('Guido'))  # Output: 'Hello, Guido'
+
+# Accessing bytecode details
+
+# Contains the raw bytecode instructions.
+print(greet.__code__.co_code)     # Raw bytecode...
+# Contains constants used in the function.
+print(greet.__code__.co_consts)   # Constants: (None, 'Hello, ', '!')
+# Lists the variable names used in the function
+print(greet.__code__.co_varnames) # Variables: ('name',)
+```
+
+*Constants are stored separately* to optimize memory usage. Since constants are immutable, Python stores them in a lookup table `co_consts` to avoid repeating their actual values in bytecode stream.
+
+<PythonExecution mode="EXAMPLE" task="Inspect function bytecode metadata" description="Inspect stable code-object metadata without depending on version-specific disassembly." code={bytecode} />
+
+#### Disassembling Bytecode with `dis`
+Python provides the `dis` (disassembler) module that translates bytecode instructions into a human-readable format. This can be useful for understanding Python's internal operations.
+
+```python
+import dis
+
+dis.dis(greet)
+```
+
+```plaintext
+  1           0 RESUME                   0
+
+  2           2 LOAD_CONST               1 ('Hello, ')
+              4 LOAD_FAST                0 (name)
+              6 BINARY_OP                0 (+)
+             10 LOAD_CONST               2 ('!')
+             12 BINARY_OP                0 (+)
+             16 RETURN_VALUE
+```
+
+- `RESUME`: Introduced in Python 3.11 to indicate the start or resumption of a function or generator execution. The first instruction executed when the function begins.
+- `LOAD_CONST`: Loads a constant value from the `co_consts` table onto the stack.
+- `LOAD_FAST`: Loads value of a variable onto the stack.
+- `BINARY_OP 0`: Corresponds to the `+` operation, which concatenates two strings. Pops top two values from the stack, concatenates them, and pushes the result back onto the stack.
+- `RETURN_VALUE`: Pops the top value from the stack and uses it as the function's return value.
+
+#### How Bytecode Executes in the PVM
+Python Virtual Machine uses a *stack-based architecture* to execute bytecode instructions. Here's an explanation of how the `greet()` function's bytecode executes step by step:
+
+```plaintext
+  1           0 RESUME                   0
+
+  2           2 LOAD_CONST               1 ('Hello, ')
+              4 LOAD_FAST                0 (name)
+              6 BINARY_OP                0 (+)
+             10 LOAD_CONST               2 ('!')
+             12 BINARY_OP                0 (+)
+             16 RETURN_VALUE
+```
+
+Initial State: The stack is empty before execution begins.
+
+Step-by-Step Execution:
+**`RESUME 0`**:
+- This indicates the beginning of the function execution. It initializes the function’s execution.
+- Stack: `[]` (no changes yet).
+
+**`LOAD_CONST 1 ('Hello, ')`**:
+- Pushes the constant **`'Hello, '`** (index 1 in `co_consts`) onto the stack.
+- Stack: `['Hello, ']`.
+
+**`LOAD_FAST 0 (name)`**:
+- Pushes the value of the local variable `name` (e.g., `'Guido'`) onto the stack.
+- Stack: `['Hello, ', 'Guido']`.
+
+**`BINARY_OP 0 (+)`**:
+- Pops the top two values (`'Hello, '` and `'Guido'`) from the stack.
+- Concatenates them using the `+` operator.
+- Pushes the result (`'Hello, Guido'`) back onto the stack.
+- Stack: `['Hello, Guido']`.
+
+**`LOAD_CONST 2 ('!')`**:
+- Pushes the constant **`'!'`** (index 2 in `co_consts`) onto the stack.
+- Stack: `['Hello, Guido', '!']`.
+
+**`BINARY_OP 0 (+)`**:
+- Pops the top two values (`'Hello, Guido'` and `'!'`) from the stack.
+- Concatenates them using the `+` operator.
+- Pushes the result (`'Hello, Guido!'`) back onto the stack.
+- Stack: `['Hello, Guido!']`.
+
+**`RETURN_VALUE`**:
+- Pops the topmost value (`'Hello, Guido!'`) from the stack.
+- This value becomes the **return value of the function**.
+
+| Concept | Description |
+|:--- |:--- |
+| Bytecode | Intermediate representation of Python source code; executed by PVM. |
+| Bytecode Creation | Generated when `.py` files are executed or imported. |
+| Bytecode Update | Updated when `.py` files change or interpreter version changes. | 
+| Bytecode Storage | Stored in `__pycache__` directory in `.pyc` format. |
+| .pyc vs .pyo vs .pyd | `.pyc` for standard bytecode, `.pyo` for optimized bytecode (deprecated), `.pyd` for C extensions. |
+| Run Bytecode Directly | Possible with the Python interpreter, but not recommended. |
+| Cross-Platform Bytecode | Bytecode is platform-independent; `.pyc` files can run on different OSes with compatible Python. |
+
+Session exercises:
+```python
+import dis
+
+def sm(a, b):
+   return a + b
+
+dis.dis(sm)
+
+def ln(a):
+   return len(a)
+
+dis.dis(ln)
+```
+
+## Other Notes
+Common tools to checkout:
+- VS Code keybindings and shortcuts
+- Project source management: python venv (old), pipenv (older), poetry (older), uv (new)
+- Linting: black, ruff, bandit, mypy, pyright
+- Jupyter + VS Code interop
+
+On GitHub, there is quite a lot of "awesome" compilations of articles, books and tools:
+- https://github.com/vinta/awesome-python contains a listing of interesting or known repositories and articles related to python/
+- https://github.com/charlax/professional-programming

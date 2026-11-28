@@ -1,0 +1,990 @@
+---
+layout: ../../../layouts/LectureLayout.astro
+title: Python Testing
+---
+
+import PythonExecution from "../../../components/PythonExecution.astro";
+import Callout from "../../../components/Callout.astro";
+import assertions from "./examples/assertions.py?raw";
+import fixtures from "./examples/fixtures.py?raw";
+
+# 11: Python Testing
+
+# Introduction
+
+## Why Testing Is Needed
+
+The main idea of any testing process is to make _almost perfect_ product.
+
+- Avoid fragile codebases, flaky tests (inconsistent results), and inadequate coverage of key scenarios.
+- Craft tests to uncover vulnerabilities like SQL injection or data exposure.
+
+> [!example]- Queue or application?
+> Imagine you need to pay bills and you have a choice between going to the bank and standing in line or using a bank application. "Of course, bank application!" will be your answer, because it is faster and simpler. But what if the application is not comfortable to use or unsafe? Then you will have no choice but to visit a bank.
+
+> [!tip]+ Functional vs. Structural Quality
+>
+> - **Functional Code Quality**: What the code does (meeting functional requirements). Verified via unit and functional testing.
+> - **Structural Code Quality**: How the code looks (clean code, maintainability, consistency). Verified via static analysis and code review.
+
+**Software testing** ==> +cost -risk
+
+- -> assess quality of software
+- -> reduce the risk of software failure in operation
+
+May high mistake cost if miss serious bug at the beginning. The testing process usually starts with _requirements testing_. Imagine if you skip this part...
+
+Unit vs. Integration Testing
+
+- **Unit tests**: Verify a single function/module in isolation. Should not make network requests, modify DB tables, or alter disks (use mocks/stubs).
+- **Integration tests**: Use concrete dependencies to verify the results of a larger system.
+
+## Manual vs. Automation Testing
+
+> All products become complicated, so checking all manually wouldn't be effective.
+
+_Automation testing_ -> evolution of manual testing.
+
+- part that you couldn't check manually -> only with some tools like Postman
+- decrease mistakes during routing work
+- faster than doing manually -> spend saved time on other activities.
+
+_Manual testing_ is of course slower, but much more flexible:
+
+- If automation takes longer than manual testing
+  EX: short and low risk project
+  EX: smth checked by humans -> impossible/complicated to test with code
+- At the project beginning:
+  - functionality is still not defined
+  - create manual tests on requirements before automating them.
+- Changing code part -> manual testing is faster than code review.
+- It could be something requiring solid expertise or specific educational background. As a result, it is cheaper and faster to perform manual beta testing via an expert in this area.
+- You have to check functionality with a low priority which is rarely used.
+
+### Breaking app approaches
+
+Imagine you have two testing scripts that were first used manually. But as the functionality grows, they become automated.
+
+**Ad hoc testing** -> finding bugs randomly based on:
+
+- testing experience and intuition
+- _according to documentation_
+
+> [!example]-
+> `qa_from_ice_age` test _randomly performs all valid commands and user scenarios_ that are turned into bugs and are not covered by test cases for some strange and not logical behavior of the user.
+>
+> This is an example of _ad hoc testing_.
+
+**Exploratory testing** finding bugs randomly based on:
+
+- testing experience and intuition
+- _without any documentation and rules_
+  -> just try to break the product and randomly bump into problems.
+
+> [!example]- Stress testing
+> `armageddon` test sends to _system as many invalid commands as possible_ so-called stress testing. It can be big numbers of symbols, switching everything off and on, trying to delete something randomly, etc.
+>
+> This is an example of _exploratory testing_
+
+Combination of automation and manual testing:
+
+> Use `ad hoc` and `exploratory` testing from time to time + common automation tests (EX: unit, integration) -> find _holes in product_ based on your work experience.
+
+## Requirements Testing
+
+->> SE222-13 Verifying requirements
+->> SE222-08 Documenting requirements
+
+Testing process starts from _requirements_ -> can't be automated.
+
+#### Main Rules for Testing Requirements
+
+Testing requirements:
+
+- avoid high risk of mistake cost
+- saves time
+- help understand the project -> how it should work.
+- help choosing testing strategy.
+
+**NB!** any questions ?> clarify all info with your DM and customer.
+
+Tested requirements went well -> good manual tests -> fast & easy automation.
+
+**Not Too Complicated** -> testable with one test case
+_NB!_ Else you could probably _split it into several requirements_.
+
+How to read requirements and what to pay attention to:
+
+- **Completeness**
+  -> contain all necessary info and user's needs details
+- **Clearness**
+  -> only one interpretation for everyone.
+- **Correctness**
+  -> correct, truthful, and make sense.
+- **Consistency**
+  -> should not contradict each other.
+- **Testability**
+  -> verifiable with `Inspection`,`Demonstration`,`Test`,`Analysis`
+- **Necessity**
+  -> created without a reason waste time.
+
+Good: Written according to rules with all necessary info:
+-> `what / where / how` should you make a test.
+
+> [!example]- Good:
+> `#15`
+> Our approved logo should be aligned with the center of the site's header.
+> It should be correctly displayed on the following browsers' latest versions: Chrome and Safari. Verification should be performed on laptops 14"-17" and tablets 10".
+
+> [!example]- Bad:
+> `#13 - Everything should work fast.`
+>
+> - does not correspond to hardly any rules
+> - no information/details
+>   -> many people could interpret it differently
+>   -> no way to test it correctly.
+
+## Rules for Creating Test Cases
+
+> A good **test case (TC)** should also meet certain standards.
+> -> good test cases can be **easily automated**.
+
+> [!warning]- What if no rules?
+>
+> 1. _No structure_ => forget test smth essential and leave untested.
+> 2. _No steps/results_ => may make mistake during testing
+>    - EX: such as forgetting to perform some actions
+>    - EX: interpreting the result incorrectly
+> 3. _No preconditions_ => may waste time on additional operations
+>    - EX: toggling VPN before a test
+>    - EX: creating a specific configuration for some services.
+> 4. _No scenarios_ => may spend time looking for necessary TCs.
+
+#### "Good TC" Rules
+
+> [!info]- TC ID
+> Helps:
+>
+> - Share the TC with someone
+> - Combine it in a test set or a test scenario
+> - Collect metrics, etc.
+
+> [!info]- Clear and Correct Name
+>
+> 1. Understand what TC checks
+> 2. Find a suitable test set/test scenario.
+>
+> It would make more sense to name the TC "verification of live update XY program," which provides necessary info.
+> **NB!** Use descriptive names that act as documentation for intended behavior.
+
+> [!info]- Links to Requirements
+>
+> - Good for statistics
+> - allows to check that all requirements are covered with TCs
+>   -> requirement -> >= 1 TC
+
+> [!info]- Preconditions
+> If you need to perform extra actions before some steps, needing:
+>
+> - Specific environment
+> - To read additional requirements/literature
+> - To check some settings before starting a TC
+>
+> Preconditions must be as precise as possible.
+> EX: "check config" is not clear
+> -> which config needs to be checked and how.
+
+> [!info]- Steps
+> Every step -> clear, correct, not too complicated
+> => one way to execute it.
+>
+> Else: reword TC so that it is easier to read.
+>
+> - show sample steps -> less chance of making a mistake.
+>
+> EX: `Check to make sure the XY process is running`
+> `(e.g., by using the command #service XY status).`
+>
+> In this example, you can see a suggested command. This kind of TC could also be reused in a test set when checking for an alternative way of executing a command-for instance, checking the same functionality via an application or web browser.
+
+> [!info]- Expected Result for Every Step
+> Specify manually:
+>
+> - expected result of every step
+> - sample expected results can also be included.
+>   sometime -> check logs if everything is working
+>
+> The expected result may only be omitted if it is obvious. In this case, a _dash_ is placed across from the step.
+
+#### Best Practices for Test Units
+
+- **One Test, One Thing**: Concentrate on one small functionality to pinpoint issues and simplify refactoring.
+- **Single Assert**: Use one assert per test method to identify the exact cause of failure immediately.
+- **Independence**: Tests must be self-contained; outcomes must not be affected by the execution sequence.
+- **Determinism**: Avoid randomness or external dependencies. Use fixed seeds for random generators or tools like `Faker` and `Hypothesis` for predictable sample data.
+- **Behavior over Implementation**: Verify what the code does, not how it does it. Abstract implementation details to keep tests valid during refactoring.
+
+#### Example
+
+```text
+Test case # 5478 <- {TC ID}
+Verification of live update XY program <- {name gives enough info: what TC checks and where}
+REQ no. 346 (XY program supports live update) <- {req. being checked is mentioned.}
+Preconditions: Check to make sure all repositories are working (e.g., using the command #yum repolist all)
+<- {preconditions are indicated and precise.}
+
+Steps:
+Check the version of XY program (e.g., using the command #rpm -qi XY)
+ExpectedResult: You will see
+
+  "Name: XY
+  Version: 4.16.1.3 (current version)
+  Release: 12
+  ..."
+in the output
+Check to make sure XY process is running (e.g., using the command #service XY status).
+ExpectedResult: You will see
+
+"Active: active (running) since..."
+in the output (Note: If the process is not running, start it via the "#service XY start" command or another way, and then repeat step 1).
+Update XY program (e.g., using the command #yum update XY)
+ExpectedResult: XY is updated (i.e., the result contains no errors or warnings, and the output in the command line ends with "Complete").
+Check to make sure XY process is still running (e.g., using the command #service XY status).
+ExpectedResult: You will see "Active: active (running) since..." in the output.
+Check the version of XY program (e.g., by using the command #rpm -qi XY).
+ExpectedResult: You will see
+
+    "Name: XY
+    Version: 4.25.1.3 (current version)
+    Release: 12
+  ..."
+in the output.
+```
+
+## Bug Reporting
+
+Process of reporting bugs is not as simple as looks like.
+
+Bug report is bad -> dev will reject it -> you've both wasted time.
+
+> [!warning]- Bad Bug Report:
+> _Incorrect name_ -> developer:
+>
+> - doesn't understand what/where happened
+> - can't find the mistake,
+> - creates an issue duplicating already open one
+> - decides that such a case already exists, etc.
+>
+> _Incorrect name_ -> developer:
+>
+> - can't reproduce a bug with no info about the environment,
+> - the preconditions are skipped,
+> - a step can be executed in different ways
+>
+> _Gaps in bug information_ ->
+>
+> - bug can be reproduced, but no logs, pictures, expected results.
+> - In some cases report may require a video.
+> - -> difficult to explain what is happening without main info
+
+#### Rules for Reporting Bugs
+
+_NB!_ rules are flexible and depend on project and ways of talking with developers.
+
+1. **Defect ID** unique IDs so they can be identified.
+   -> prevents misunderstandings during communication / searching
+2. **Name** should contain infor about the bug and answer three questions: 3. What happened? 4. Where did it happen? 5. What were the circumstances?
+
+   > [!example]-
+   > `unable to create RAID5 using the application in IE browser`
+   >
+   > 1. What happened: unable to create RAID5
+   > 2. Where: IE (Internet Explorer) browser
+   > 3. Under what circumstances: using the application
+
+3. **A Link to the Requirement** -> mention requirement connected to bug.
+   No classical requirements ?> represent as general specs/standards
+   This is essential if need to prove something is bug, not feature.
+4. **Clear Steps** -> state all the steps for reproducing the bug.
+   Every step -> clear, reproducible, easy to do, with measurable result.
+5. **Bug Description** -> explain what is wrong:
+   -> what happens in step leading to the bug
+   -> exactly what bug is + compare to expected result of this step.
+
+   > [!example]-
+   > `7. Click the "create" button.`
+   > `Actual result: nothing happened.`
+   > `Expected result: RAID5 is created successfully; a message about creation appeared.`
+
+> [!info]- Remember to add any proof you have.
+> **Logs** -> the best and fastest way of communicating with dev
+>
+> - mandatory for 99% of bugs.
+> - if possible, provide a log analysis to save your and dev's time throughout the process of fixing a bug.
+>
+> **Pictures** -> easier to show what the problem is than to explain it.
+>
+> **Links** -> faster to share something using open-source instruments.
+>
+> **Videos** -> handy for reporting bugs that are hard to reproduce
+> -> if reproducing them requires a specific environment.
+
+# Test automation frameworks
+
+_Test automation framework_ (TAF) -> collection of tools & processes
+-> provides structure for creating and maintaining automated tests.
+
+- _Reusability_
+  create reusable scripts /components across different tests/projects.
+  reduce time & effort required for test automation.
+- _Maintainability_
+  systematic approach to test automation
+  easier to maintain/update tests & environment configurations
+- _Scalability_
+  structured way of creating/organizing tests -> scale testing efforts
+  -> create/execute tests more efficiently
+- _Standardization_
+  -> provide a set of standards/practices for automated testing
+  -> easier to maintain consistency
+- _Integration_
+  -> integrate with other tools/technologies (CI/CD systems like GitHub Actions or Jenkins for post-deployment verification)
+  -> seamless testing experience
+
+## What Is a Test Automation Framework?
+
+The essential functions of TAF
+
+- organizes objects to be reused in test scripts,
+- performs some action on these identified objects,
+- used to evaluate these objects to get the expected results.
+
+### TAF Role
+
+Effectiveness of Resources:
+
+- configure and create test suites by combining various tests
+- making them available for execution.
+
+Consistency of Automation:
+
+- support rigorous functional tests -> shorter design time.
+- more consistency of automation across project
+- increase development activity.
+
+### Pros and Cons of Test Automation Framework
+
+_Advantages_
+
+1. Code Reusability -> reuse scripts and solutions, and once they have been tested, to confidently reuse them.
+2. Low Cost -> cheaper and faster solution with structure and reuse
+3. Minimal Interference -> prevents inconsistency between different people's coding standards.
+4. Comprehensive Reporting -> all results in one report, what tests failed, if any.
+
+_Disadvantages_
+
+1. scripts aren't reusable for other frameworks.
+2. app maintenance needs rework, sometimes hard to scale modules
+3. Sometimes, data is still hardcoded in test scripts
+   -> can't use multiple data sets to test app.
+4. Need to know programming for writing test scripts in TAF.
+5. Initial setup costs are very high -> time-consuming & complicated.
+6. QA specialists should have good knowledge of frameworks.
+
+## Types of Test Automation Frameworks
+
+### Linear
+
+This process involves collecting tests like navigation, inputs, etc., and running them repeatedly to conduct the test.
+
+Based on record & playback mode -> always achieved _linearly_.
+
+- target a particular program functionality,
+- create test scripts in sequential order,
+- run them individually.
+
+> [!note]- Advantages
+>
+> - Doesn't ask specific knowledge of automation/custom code.
+> - Test workflow is more manageable.
+> - Quick way to develop test scripts.
+> - Easiest way to get up and running with automated testing, especially with a new tool.
+> - Most tools deliver record&playback characteristics -> don't need to plan much with this framework.
+
+> [!note]- Disadvantages
+>
+> - Scripts with this framework aren't reusable.
+>   Data is hardcoded into script -> can't be rerun with multiple sets -> adjusted if data is changed.
+> - Maintenance -> any changes to app will require a lot of rework. This model is not scalable as the scope of testing expands.
+
+### Module-based
+
+_Primary strategy_ -> create abstraction layer so that modifications made in individual modules don't impact the overarching section.
+
+- Split app testing into separate functions/sections/units.
+- Each module is tested in isolation.
+- Combine tests into hierarchically -> test cases.
+
+> [!note]- Advantages
+>
+> - Encapsulating changes: Only module and associated test script will need to be fixed.
+> - Reuse test scripts for different modules -> easier test development.
+
+> [!note]- Disadvantages
+>
+> - Still have to hard-code data into test script because tests run separately -> can't use multiple datasets.
+> - You must have knowledge of programming to set up framework.
+
+### Data-driven
+
+Separate script logic / test data -> store data externally.
+
+- QA specialists need to test same feature/function of app multiple times with different datasets -> allows input/output parameters
+- Test data doesn't have to be encoded rigidly in the script itself.
+
+Use `Faker` or `Hypothesis` to test against a variety of sample input data.
+
+> [!note]- Advantages
+>
+> - Tests can be executed with multiple data sets.
+>   Fewer scripts -> quickly test different scenarios.
+>   More tests is done in shorter amount of time.
+> - Hard-coding is avoided.
+
+> [!note]- Disadvantages
+>
+> - QA specialists should be highly experienced and proficient in different programming languages to utilize this framework design.
+> - Specify/format external data and create code
+>   -> seamlessly connects tests to these external data sources.
+> - Setting up a data-driven framework can be time-consuming.
+
+### Keyword-driven
+
+| Step | Description           | Keyword             | Object         | Action |
+| ---- | --------------------- | ------------------- | -------------- | ------ |
+| 1    | Open personal account | `clicklink`         | Login button   |        |
+| 2    | Enter login           | `Inputdata`         | Login username |        |
+| 3    | Enter password        | `Inputdata`         | Login password |        |
+| 4    | Verify credentials    | `Verifycredentials` |                |        |
+| 5    | Log in to the system  | `login`             | Submit button  |        |
+
+Each function undergoing testing is listed in table with instructions.
+
+- script logic and test data are separated with additional step.
+- Keywords are in external data table and are part of a script representing the various actions.
+- To use -> need shared object repository
+  -> map objects to associated actions.
+
+> [!note]- Advantages
+>
+> - Minimal knowledge of scripting is required.
+> - Code is reusable because a single keyword can be used across multiple test scripts.
+> - Test scripts are developed independently of the application.
+
+> [!note]- Disadvantages
+>
+> - Setting up is very costly, time-consuming, and complex.
+> - Need a good test automation specialist.
+> - When scaling a test operation, maintaining keywords can be challenging due to the creation of repositories and keyword tables.
+
+## Test Automation Framework Architecture
+
+### Main parts
+
+_Components_ -> any Python objects used during test framework implementation.
+_Modules_ -> files with `.py` extension accumulating all "Components" related to some functionality.
+
+### Layered Architecture
+
+_Layered Architecture_ -> commonly known architecture pattern. It is often used as a base for test automation framework architecture.
+
+- modules/components w/ similar functionality -> horizontal layers.
+- Modules within layer deal only with its functionality.
+  -> each layer performs particular role within the app.
+
+Most known architecture _three-layered architecture_ divide into
+
+- _Data layer_ -> store test data. may consist of parts by features:
+  - Test data: input data for particular tests
+  - Environment data: specific per environment (test/staging/prod)
+  - Constant data: data for TAF / clients / tools.
+- _Business layer_ -> actions specific for tested functionality.
+  - Provides action implementation using low-level interfaces provided by _Core layer_.
+  - Actions may have app checks, interaction with target system, etc.
+- _Core layer_ -> handles test orchestration and reporting.
+  - provides low-level API to communicate with tested app.
+  - Difference Core vs. Business -> tools in Core are general and independent on app business logic.
+
+> [!note]- Structural Best Practices
+>
+> - **Dependency Injection (DI)**: Provide objects with their dependencies from the outside (e.g., via constructors) rather than creating them internally. This facilitates substituting real dependencies with mocks or stubs (e.g., a mock DB connector).
+> - **Group Related Tests**: Categorize tests logically by functionality (e.g., all `User` tests inside a `TestUser` class).
+> - **Avoid Module-Level Globals**: Globals assigned during import can cause failures during test collection if they trigger expensive computations or network requests. Initialize as `None` if a global is necessary.
+
+> [!note]- Simplifying Development Maintenance
+>
+> - Organize clear & flexible structure.
+> - Understand where changes should be made and where needed functionality can be found.
+>
+> => process of tests development and maintenance can be simplified.
+
+> [!note]- Reducing Costs
+> Tests that need to be changed are in only one layer.
+> => no duplication of effort.
+
+# Pytest
+
+**Pytest** - one of the best options for automated testing -> lots of functionality/flexibility -> plug-ins, markers, parametrization, assert rewriting, test parallelization, and reporting.
+
+_Fixtures_ -> share data / set up procedures across test levels
+Write function-like objects handled on a framework level -> no boilerplate code.
+
+_Hooks_ -> modify framework's behavior with functions in `conftest.py` file - override/extend behavior of framework features.
+
+Integrating with other tools:
+
+- Plugin-like _integration with CI/CD systems_ (Jenkins) Pytest -> generating junit.xml files to display test results.
+- Pytest works with different test runners
+  -> run tests for `Robot Framework / Unittest`
+
+> _Installing Pytest:_ `pip install -U pytest`
+
+### Using Pytest
+
+**NB!** All test functions/files start with `test_`. Classes start with `Test` prefix. EX: `def test_my_code():, test_my_code.py, class TestMyCode`
+
+```python
+def test_sample():
+   assert True
+
+# contents of test_sample.py
+def test_sample():
+    assert False # If something goes wrong, your tests might fail.
+```
+
+<PythonExecution
+  mode="TASK"
+  task="Write a deterministic assertion"
+  description="The example demonstrates the small behavior a unit test should verify."
+  code={assertions}
+  cases={[
+    { inputs: ["ABC"], expected: 3 }, { inputs: ["Hello, PYTHON!"], expected: 7 },
+    { inputs: [""], expected: 0 }, { inputs: ["abc"], expected: 0 },
+    { inputs: ["AbC"], expected: 2 }, { inputs: ["123!?"], expected: 0 },
+    { inputs: ["UPPER lower"], expected: 5 }, { inputs: ["ÄÖÜ"], expected: 3 },
+    { inputs: ["a1B2c3D"], expected: 2 }, { inputs: ["Already ALL CAPS"], expected: 8 },
+  ]}
+/>
+
+_Tip:_ useful functions `any` and `all` can be used for checking
+EX: `assert any(num % 2 == 0 for num in [1, 3, 5, 6, 7, 9])`
+
+By analyzing output, determine the failure cause -> To resolve any issues and debug code, carefully examine the log messages and error descriptions provided by Pytest.
+
+_Special markers:_
+
+```python
+"""Test module for verbose option"""
+import pytest
+from count_functions import count_up_letters
+
+def test_count_up_letters():
+    """    Check the operation of the function with the correct values.    """
+    assert count_up_letters("Hello, World!") == 2
+
+
+# skip a test
+@pytest.mark.skip(reason="function not developed yet")
+def test_count_down_letters():
+    """    Check the operation of the function with the correct values.    """
+    assert count_lower_letters("Hello, World!") == 8
+
+# specify the condition under which the test should be skipped: NameError.
+@pytest.mark.skipif(NameError, reason="function not developed yet")
+def test_count_down_letters():
+    """    Check the operation of the function with the correct values.    """
+    assert count_lower_letters("Hello, World!") == 8
+
+# test that is expected to fail.
+@pytest.mark.xfail
+def test_count_down_letters():
+    """    Check the operation of the function with the correct values.    """
+    assert count_lower_letters("Hello, World!") == 8
+```
+
+`parametrize` calls same test function multiple times with different parameters -> convenient solution from having to write several identical tests.
+
+```python
+"""Test module for verbose option"""
+import pytest
+from count_functions import count_up_letters
+
+
+@pytest.mark.parametrize (
+    ("words", "result"),
+    [
+        ("Hello, World!", 2),
+        ("Hop-Hey, Lalaley!", 3),
+        ("SuNsHiNe", 4)
+    ]
+)
+def test_count_up_letters(words: str, result: int):
+    """
+    Check the function with different input data.
+    :param words: the words
+    :param result: result of function
+    """
+    assert count_up_letters(words) == result
+```
+
+### CLI options
+
+1. Customize how tests are run -> number of processes to use, the verbosity of the output, or the output format
+2. Specify which tests should be run -> some test file/method)
+3. Integrate Pytest with other tools
+   -> reporting systems, code coverage tools
+
+`pytest -h` -> see help
+
+`-v / --verbose` -> verbosity of output: test session progress, assertion details when tests fail, fixture details with `--fixtures`...
+Control the level: `-v, -vv, -vvv`
+
+#### Output
+
+`--tb` _traceback_ option:
+
+1. `--tb=short` -> reduce info about test failures
+2. `--tb=line` -> extra shortened, all failure info in one line
+3. `--tb=no` option, you don't get traceback about fails
+
+`--collect-only` -> only display collected tests without executing -> Validating test code dependencies before running whole test suite.
+
+By default, Pytest doesn't allow printing to `stdout`
+`-s` (`--capture=no`) -> _allows any output to be printed_
+
+- `--capture=sys`: replaces `sys.stdout/stderr` with in-mem files.
+- `--capture=fd`: points file descriptors 1 and 2 to temp file.
+
+The output of tests that fail will be reported after the test runs.
+
+`-l` (`--showlocals`) -> prints out local variables in failed test.
+_May eliminate the need to print statements_
+
+`-q` -> smaller output. In combination with `--tb=line` -> shortest version that `pytest` can offer.
+
+#### Test control
+
+`--lf` -> run just failing tests (helps debugging)
+`--ff / --failed-first ~= --last-failed` -> runs just failing tests and then the rest of the tests that passed last time.
+
+`-x / --exitfirst` -> _stop entire test session when test fails._
+-> Good for debugging.
+
+`--maxfail` (~= -x) -> allow some number of failures.
+
+`-k <expression>` run tests matching given substring expression.
+Tip: can be helpful with `--collect-only`
+
+- `and` -> satisfy both conditions.
+  EX: `pytest -k "generator and negative" -v`
+- `or` -> satisfy at least one condition.
+  EX: `pytest -k "correct or negative" -v command`
+- `not` -> exclude certain tests from running
+  EX: `pytest -k "not correct" -v`
+
+_Create your own markers_: to combine tests for specific feature and run them on that feature. To run them on a specific marker, use the `-m` option.
+
+`-m <MARKEXPR>` -> run tests that match given _marker_
+Applied to `@pytest.mark.<markername>`
+
+If the marker for -m option does not exist in the code - all tests will be skipped.
+
+```python
+@pytest.mark.extend
+def test_count_empty_string():
+    """Check the operation of a function with an empty string."""
+    assert count_up_letters("") == 0
+
+
+@pytest.mark.extend
+def test_count_numbers_signs():
+    """Check a function with non-letter characters."""
+    assert count_up_letters("21+") == 0
+```
+
+```bash
+pytest -m "extend" -v
+```
+
+### Hooks
+
+**Hook** -> function written in `conftest.py` starting with `pytest_` and implements an extension/complete rewrite of a Pytest feature.
+
+Pytest also provides a special `@pytest.hookimpl` decorator to allow users to manage the behavior of the hook executions, for example, by running the default feature first and applying for your extension on the result.
+
+`pytest_addoption(parser, pluginmanager)` -> add options to Pytest CL parser
+
+```python
+# content of test_sample.py
+def test_answer(cmdopt):
+    if cmdopt == "type1":
+        print("first")
+    elif cmdopt == "type2":
+        print("second")
+    assert 0  # to see what was printed
+
+# content of conftest.py
+import pytest
+
+def pytest_addoption(parser):
+    parser.addoption("--cmdopt",
+         action="store",
+         default="type1", help="my option: type1 or type2")
+
+@pytest.fixture
+def cmdopt(request):
+    return request.config.getoption("--cmdopt")
+```
+
+`pytest_collection_finish(session)` -> modify results of test collection phase, add custom logic for reporting.
+
+- `session.items` -> field with all collected items in flat list.
+
+EX: search for all items with specific marker by iterating over a list of collected items and calling `get_closest_marker` method for each item.
+
+`pytest_generate_tests(metafunc)` -> create dynamically generated tests.
+
+- Use `pytest_generate_tests` hook called when collecting a test function.
+- With `metafunc` object inspect requesting test context.
+- Call `metafunc.parametrize()` to cause parametrization.
+
+```python
+# content of test_strings.py
+def test_valid_string(stringinput):
+   assert stringinput.isalpha()
+
+# content of conftest.py
+def pytest_addoption(parser):
+    parser.addoption("--stringinput",
+        action="append",
+        default=[],
+        help="list of stringinputs to pass to test functions")
+
+def pytest_generate_tests(metafunc):
+    if "stringinput" in metafunc.fixturenames:
+        metafunc.parametrize("stringinput", metafunc.config.getoption("stringinput"))
+```
+
+```bash
+pytest -q --stringinput="hello" --stringinput="world" test_strings.py
+# run two times with different string input
+```
+
+`pytest_sessionfinish(session, exitstatus)` -> called after the whole test run is finished, right before returning exit status to the system.
+
+- Perform activities related to test run results: generating reports, updating statuses, and sending notifications.
+- Access `session` object with info about entire test session:
+  - total number of tests executed
+  - number of passed and failed tests
+  - duration of the test run
+  - `.exitstatus` represents the exit status of the test run.
+
+Pytest documentation:
+
+- [Writing hook functions](https://docs.pytest.org/en/7.1.x/how-to/writing_hook_functions.html)
+- [Reference to all hooks](https://docs.pytest.org/en/7.1.x/reference/reference.html?highlight=hooks#hooks)
+
+### Fixtures
+
+**Fixtures** -> functions executed by Pytest before test starts, and their results are passed to the body of the test.
+
+> [!example]- Connection to a DB:
+> You are testing function requiring database connection.
+>
+> Rather than creating new connection per test (time-consuming and redundant), define a _fixture_ creating DB connection and returning it to test function.
+>
+> This fixture can be reused in other tests that require a database connection, saving time and ensuring consistency.
+
+```python
+import pytest
+
+# Decorator is used to define the fixture.
+# When you include the name of the fixture in list of parameters
+# of a test function, Pytest knows to run it before running the test.
+@pytest.fixture()
+def ultimate_question_answer():
+    return 42
+
+def test_some_data(ultimate_question_answer):
+    """Use fixture return value in a test."""
+    assert ultimate_question_answer == 42
+```
+
+<PythonExecution
+  mode="EXAMPLE"
+  task="Model fixture setup and teardown"
+  description="A generator fixture has setup before yield and cleanup after it."
+  code={fixtures}
+/>
+
+Sometimes, fixtures need to be executed in `setup-tear` down manner when, for example, some connections to a DB need to be established and closed gracefully afterward.
+
+```python
+import pytest
+
+@pytest.fixture()
+def ultimate_question_answer():
+    print("Set Up")
+    yield 42
+    print("Teardown")
+
+def test_some_data(ultimate_question_answer):
+    """Use fixture return value in a test."""
+    assert ultimate_question_answer == 42
+```
+
+#### Scope
+
+Fixtures include **scope** parameter: _how often a fixture gets set up / torn down_ -> `function, class, module, session`
+
+_To share fixtures among multiple test files_: `conftest.py` file in central location must be used for all tests.
+
+Can be marked with `AutoUse` flag -> fixture will be executed for all items of appropriate fixture scope. For example, if a fixture has a module scope level, it will be executed separately for all modules in the test suite.
+
+> [!example]- `scope="function"`
+> Run once per test function
+> -> setup portion is run before each test using a fixture.
+> -> teardown portion is run after each test using a fixture.
+> !Module_3_Lesson_7_002_function.svg
+
+> [!example]- `scope="class"`
+> Once per test class: any number of test methods in class.
+> !Module_3_Lesson_7_001_class.svg
+
+> [!example]- `scope="module"`
+> Once per module, regardless of how many test functions, methods, or other fixtures in the module use it.
+> !Module_3_Lesson_7_003_module.svg
+
+> [!example]- `scope="session"`
+> Once per session. All test methods and functions using a fixture of the session scope share one setup and teardown call.
+> !Module_3_Lesson_7_004_session.svg
+
+### Logging
+
+Any log messages of level >= `WARNING` generated during test execution are automatically captured by Pytest.
+
+Pytest then displays captured log messages in separate section for each failed test. This is similar to how any captured _standard output_ `stdout` or _standard error_ `stderr` messages are displayed for each test.
+
+-> convenient and centralized way to view all relevant info.
+
+```bash
+$ pytest
+================================ test session starts ===================================
+platform win32 -- Python 3.10.8, pytest-7.2.0, pluggy-1.0.0
+rootdir: C:\some_project
+collected 1 item
+
+
+tests\test_some_module.py F                                                       [100%]
+
+======================================= FAILURES ========================================
+______________________________________ test_sample ______________________________________
+
+    def test_sample():
+>       assert fun(1) == 10
+E       assert 5 == 10
+E        +  where 5 = fun(1)
+
+tests\test_some_module.py:6: AssertionError
+
+---------------------------------- Captured stdout call ---------------------------------
+Example stdout
+---------------------------------- Captured stderr call ---------------------------------
+Example stderr
+----------------------------------- Captured log call -----------------------------------
+WARNING  example:some_module.py:9 Example warning
+============================== short test summary info ==================================
+FAILED tests/test_some_module.py::test_sample - assert 5 == 10
+```
+
+By default: each log message shows `module, line number, log level, message`
+
+```bash
+pytest --log-format="%(asctime)s %(levelname)s %(message)s" \
+       --log-date-format="%Y-%m-%d %H:%M:%S"
+```
+
+These options can also be customized using `pytest.ini` file:
+
+```ini
+[pytest]
+log_format = %(asctime)s %(levelname)s %(message)s
+log_date_format = %Y-%m-%d %H:%M:%S
+```
+
+Disable reporting of captured content (`stdout`, `stderr`, logs) on failed tests using: `--show-capture=no`
+
+### Plug-ins
+
+**Plug-in** -> set of extensions released as separate packages. They can be installed via `pip install` command.
+
+#### `pytest-cov`
+
+Coverage reporting functionality for Python code.
+
+- Collect coverage data on codebase.
+- Generate reports on how much of code was executed during tests.
+- Identify parts of code that have not been properly tested.
+
+Integrates with popular coverage tools like `coverage.py`
+EX: `pytest --cov=code tests/`
+EX: `--cov-report=html` -> generate HTML reports
+
+#### `pytest-timeout`
+
+- Times each test and terminates test when it takes too long.
+- Termination may (not) be graceful, but when aborting, it will show a stack dump of all threads running at the time.
+- Useful when running tests under CI/CD server or if you don't know why the test suite stuck.
+
+#### `pytest-xdist`
+
+Allows parallel test execution via `-n` flag.
+EX: `pytest -n 2` will run your tests on two CPUs instead of one.
+
+- Speed up your tests.
+- _NB!_ has compatibility issues with other plug-ins.
+- `-looponfail` flag to rerun failed tests automatically.
+
+#### `pytest-mock`
+
+Wraps around standard `unittest.mock` package as _fixture_.
+
+- Patches objects/functions by replacing with mock object
+- Cleaner/easier/simpler than `unittest.mock.patch`
+- Provides `spy` and `stub` utilities, not present in `unittest` module.
+
+#### `pytest-html`
+
+-> nice-looking test report in HTML format.
+
+#### `pytest-asyncio`
+
+- makes easier to test asynchronous programs.
+- provides fixtures for injecting `asyncio` event loop and unused TCP ports into test cases.
+- allows to create async fixtures.
+
+Another excellent feature is the _asyncio test marker_:
+
+- By marking test `pytest.mark.asyncio`, Pytest will execute it as an asynchronous task using `event_loop` fixture.
+
+```python
+@pytest.mark.asyncio
+async def test_example():
+    """With pytest.mark.asyncio!"""
+    await asyncio.sleep(10)
+```
+
+Other Useful Plugins
+
+- **`Faker`**: Generates synthetic data for testing a variety of input scenarios.
+- **`Hypothesis`**: Used for robust property-based testing against sample input data.
+- **`Bandit`**: Automates the detection of security vulnerabilities in Python code.

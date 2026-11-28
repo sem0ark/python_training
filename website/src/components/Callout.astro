@@ -1,0 +1,25 @@
+---
+const { type = "info", title = "Details" } = Astro.props as {
+  type?: string;
+  title?: string;
+};
+const tone =
+  (
+    {
+      info: "border-blue-300 bg-blue-50 text-blue-950",
+      note: "border-blue-300 bg-blue-50 text-blue-950",
+      warning: "border-yellow-300 bg-yellow-50 text-yellow-950",
+      tip: "border-green-300 bg-green-50 text-green-950",
+      success: "border-green-300 bg-green-50 text-green-950",
+      fail: "border-red-300 bg-red-50 text-red-950",
+      error: "border-red-300 bg-red-50 text-red-950",
+      example: "border-blue-300 bg-blue-50 text-blue-950",
+      quote: "border-slate-300 bg-slate-50 text-slate-900",
+    } as Record<string, string>
+  )[type.toLowerCase()] ?? "border-blue-300 bg-blue-50 text-blue-950";
+---
+
+<details class={`my-6 rounded-xl border-2 px-4 py-3 ${tone}`}>
+  <summary class="cursor-pointer font-bold">{title}</summary>
+  <div class="prose prose-sm mt-3 max-w-none"><slot /></div>
+</details>
