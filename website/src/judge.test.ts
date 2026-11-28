@@ -105,4 +105,52 @@ describe("runTestCases", () => {
       ],
     );
   });
+
+  it("supports nested arrays and objects and reports progress", async () => {
+    const runner = {
+      run: vi.fn().mockResolvedValue({
+        output: { values: [1, { ok: true }] },
+        stderr: "",
+        executionTimeMs: 1,
+      }),
+    };
+    const progress: Array<[number, number]> = [];
+    const cases = [
+      {
+        inputs: [],
+        expected: { values: [1, { ok: true }] },
+      },
+    ];
+
+    await expect(
+      runTestCases(runner as never, "code", cases, 10, (done, total) =>
+        progress.push([done, total]),
+      ),
+    ).resolves.toMatchObject([{ passed: true }]);
+    expect(progress).toEqual([[1, 1]]);
+  });
+
+  it("rejects different primitive, array, and object shapes", async () => {
+    const runner = {
+      run: vi
+        .fn()
+        .mockResolvedValueOnce({ output: [1], stderr: "", executionTimeMs: 1 })
+        .mockResolvedValueOnce({
+          output: [2],
+          stderr: "",
+          executionTimeMs: 1,
+        })
+        .mockResolvedValueOnce({
+          output: { a: 1 },
+          stderr: "",
+          executionTimeMs: 1,
+        }),
+    };
+    const results = await runTestCases(runner as never, "code", [
+      { inputs: [], expected: [1, 2] },
+      { inputs: [], expected: [1] },
+      { inputs: [], expected: { b: 1 } },
+    ]);
+    expect(results.every((result) => !result.passed)).toBe(true);
+  });
 });

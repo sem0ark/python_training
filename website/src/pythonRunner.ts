@@ -22,11 +22,12 @@ export class PythonRunner {
     timeoutMs = 3000,
     entrypoint?: string,
   ): Promise<RunResponse> {
-    return new Promise((resolve) => {
+    return new Promise<RunResponse>((resolve) => {
       const id = crypto.randomUUID();
       const start = performance.now();
+      const worker = this.worker;
       const timer = setTimeout(() => {
-        this.worker.terminate();
+        worker.terminate();
         this.worker = this.createWorker();
         resolve({
           id,
@@ -39,14 +40,14 @@ export class PythonRunner {
       const handleMessage = (event: MessageEvent<RunResponse>) => {
         if (event.data.id !== id) return;
         clearTimeout(timer);
-        this.worker.removeEventListener("message", handleMessage);
+        worker.removeEventListener("message", handleMessage);
         resolve(event.data);
       };
-      this.worker.addEventListener("message", handleMessage);
+      worker.addEventListener("message", handleMessage);
       const payload: RunRequest = Array.isArray(input)
         ? { id, code, inputs: input, entrypoint }
         : { id, code, stdin: input };
-      this.worker.postMessage(payload);
+      worker.postMessage(payload);
     });
   }
 }

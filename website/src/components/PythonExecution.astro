@@ -47,46 +47,49 @@ const config = JSON.stringify({
   >
     <Code code={code} lang="python" theme="github-light" data-code />
   </div>
-  <div
-    class="grid gap-3 px-4 py-3 sm:grid-cols-[auto_auto_auto_1fr] sm:items-center"
-  >
-    <button
-      data-copy-original
-      class="rounded-md border-2 border-neutral-200 bg-neutral-100 px-3 py-1 text-sm font-bold text-blue-500 hover:border-blue-500"
-      >Copy original</button
-    >
-    <button
-      data-copy-code
-      class="rounded-md border-2 border-neutral-200 bg-neutral-100 px-3 py-1 text-sm font-bold text-blue-500 hover:border-blue-500"
-      >Copy code</button
-    >
-    <button
-      data-paste-code
-      class="rounded-md border-2 border-neutral-500 px-3 py-1 text-sm font-bold text-blue-500 hover:border-blue-500"
-      >Paste from clipboard</button
-    >
+  <div class="flex flex-wrap items-center gap-3 px-4 py-3">
+    <div class="flex flex-wrap items-center gap-2">
+      <button
+        data-copy-original
+        class="rounded-md border-2 border-neutral-200 bg-neutral-100 px-3 py-1 text-sm font-bold text-blue-500 hover:border-blue-500"
+        >Copy original</button
+      >
+      <button
+        data-restore-original
+        class="hidden rounded-md border-2 border-neutral-200 bg-neutral-100 px-3 py-1 text-sm font-bold text-blue-500 hover:border-blue-500"
+        >Restore original</button
+      >
+      <button
+        data-copy-code
+        class="rounded-md border-2 border-neutral-200 bg-neutral-100 px-3 py-1 text-sm font-bold text-blue-500 hover:border-blue-500"
+        >Copy code</button
+      >
+      <button
+        data-paste-code
+        class="rounded-md border-2 border-neutral-500 px-3 py-1 text-sm font-bold text-blue-500 hover:border-blue-500"
+        >Paste from clipboard</button
+      >
+      <button
+        data-clear-data
+        class="hidden rounded-md border-2 border-red-200 bg-red-50 px-3 py-1 text-sm font-bold text-red-600 hover:border-red-500"
+        >Clear saved data</button
+      >
+    </div>
     {
-      mode === "EXAMPLE" ? (
-        <button
-          data-run-tests
-          class="rounded-md border-2 border-neutral-500 px-3 py-1 text-sm font-bold text-blue-500 hover:border-blue-500 sm:justify-self-end"
-        >
-          Run example
-        </button>
-      ) : (
-        cases.length > 0 && (
+      (mode === "EXAMPLE" || cases.length > 0) && (
+        <div class="flex items-center">
           <button
             data-run-tests
-            class="rounded-md border-2 border-neutral-500 px-3 py-1 text-sm font-bold text-blue-500 hover:border-blue-500 sm:justify-self-end"
+            class="rounded-md border-2 border-neutral-500 px-3 py-1 text-sm font-bold text-blue-500 hover:border-blue-500"
           >
-            Run tests
+            {mode === "EXAMPLE" ? "Run example" : "Run tests"}
           </button>
-        )
+        </div>
       )
     }
     {
       benchmark && (
-        <div class="grid gap-2 sm:col-span-3 sm:grid-cols-[repeat(3,auto)_auto] sm:items-center">
+        <div class="flex flex-wrap items-center gap-2">
           <label class="grid grid-cols-[auto_1fr] items-center gap-2 text-xs text-neutral-600">
             minN
             <input
@@ -123,16 +126,15 @@ const config = JSON.stringify({
         </div>
       )
     }
-    <button
-      data-clear-data
-      class="hidden rounded-md border-2 border-red-200 bg-red-50 px-3 py-1 text-sm font-bold text-red-600 hover:border-red-500"
-      >Clear saved data</button
+    <span
+      data-status
+      class="basis-full text-xs text-neutral-500 lg:flex-1 lg:basis-auto"
+      >Ready</span
     >
-    <span data-status class="w-full text-xs text-neutral-500">Ready</span>
   </div>
 
   {
-    benchmark ? (
+    benchmark && (
       <div
         data-benchmark-chart
         class="relative hidden h-112 border-t-2 border-neutral-200 p-4"
@@ -148,15 +150,14 @@ const config = JSON.stringify({
           class="absolute inset-x-4 bottom-4 flex flex-wrap gap-x-4 gap-y-2 text-xs text-neutral-600"
         />
       </div>
-    ) : (
-      <div
-        data-results
-        class="max-h-56 space-y-2 overflow-y-auto border-t-2 border-neutral-200 p-4 text-sm text-neutral-600"
-      >
-        <p>Results appear here after execution.</p>
-      </div>
     )
   }
+  <div
+    data-results
+    class="max-h-56 space-y-2 overflow-y-auto border-t-2 border-neutral-200 p-4 text-sm text-neutral-600"
+  >
+    <p>Results appear here after execution.</p>
+  </div>
 </section>
 
 <script>
@@ -172,10 +173,25 @@ const config = JSON.stringify({
   import { PythonRunner } from "../pythonRunner";
   import { runTestCases } from "../judge";
   import {
+    escapeHtml,
+    renderExampleResult,
+    renderTestResults,
+    updateDisplayedCode,
+  } from "../pythonExecutionView";
+  import {
+    clearSession,
+    loadSession,
+    saveSession,
+  } from "../pythonExecutionStorage";
+  import {
     filterBenchmarkDatasets,
     getBenchmarkEntrypoints,
   } from "../benchmark";
   import type { PythonExecutionConfig } from "../types";
+  import {
+    getExecutionPanels,
+    PythonExecutionController,
+  } from "../pythonExecutionController";
 
   Chart.register(
     CategoryScale,
@@ -185,7 +201,6 @@ const config = JSON.stringify({
     PointElement,
     Tooltip,
   );
-  const runner = new PythonRunner();
   const benchmarkColors = [
     "#2563eb",
     "#dc2626",
@@ -194,409 +209,326 @@ const config = JSON.stringify({
     "#ea580c",
     "#0891b2",
   ];
-  const escapeHtml = (value: string) =>
-    value.replace(
-      /[&<>'"]/g,
-      (character) =>
-        ({
-          "&": "&amp;",
-          "<": "&lt;",
-          ">": "&gt;",
-          "'": "&#39;",
-          '"': "&quot;",
-        })[character] ?? character,
-    );
-  const formatValue = (value: unknown) =>
-    typeof value === "object" && value !== null
-      ? Object.entries(value as Record<string, unknown>)
-          .map(([key, item]) => `${key}: ${JSON.stringify(item)}`)
-          .join(", ")
-      : JSON.stringify(value);
-  interface StoredSession {
-    id: string;
-    code?: string;
-    tests?: StoredTestResult[];
-    benchmark?: { labels: unknown[]; datasets: unknown[] };
-  }
-  interface StoredTestResult {
-    passed: boolean;
-    actual: unknown;
-    expected: unknown;
-    error?: string;
-    executionTimeMs: number;
-  }
-  const openStorage = () =>
-    new Promise<IDBDatabase>((resolve, reject) => {
-      const request = indexedDB.open("python-execution", 1);
-      request.onupgradeneeded = () =>
-        request.result.createObjectStore("sessions", { keyPath: "id" });
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error);
-    });
-  const loadSession = async (id: string) => {
-    const database = await openStorage();
-    return new Promise<StoredSession | undefined>((resolve, reject) => {
-      const request = database
-        .transaction("sessions", "readonly")
-        .objectStore("sessions")
-        .get(id);
-      request.onsuccess = () =>
-        resolve(request.result as StoredSession | undefined);
-      request.onerror = () => reject(request.error);
-    });
-  };
-  const saveSession = async (id: string, update: Partial<StoredSession>) => {
-    const database = await openStorage();
-    return new Promise<void>((resolve, reject) => {
-      const transaction = database.transaction("sessions", "readwrite");
-      const store = transaction.objectStore("sessions");
-      const request = store.get(id);
-      request.onsuccess = () => store.put({ ...request.result, ...update, id });
-      transaction.oncomplete = () => resolve();
-      transaction.onerror = () => reject(transaction.error);
-    });
-  };
-  const clearSession = async (id: string) => {
-    const database = await openStorage();
-    return new Promise<void>((resolve, reject) => {
-      const transaction = database.transaction("sessions", "readwrite");
-      const store = transaction.objectStore("sessions");
-      store.delete(id);
-      transaction.oncomplete = () => resolve();
-      transaction.onerror = () => reject(transaction.error);
-    });
-  };
-  const renderTestResults = (results: StoredTestResult[]) =>
-    results
-      .map(
-        (test, index) =>
-          `<div class="flex items-center justify-between rounded-lg bg-neutral-100 px-4 py-3"><span><b class="${test.passed ? "text-green-600" : "text-red-600"}">${test.passed ? "PASS" : "FAIL"}</b> <span class="ml-2 text-neutral-600">Case ${index + 1}</span></span><span class="font-mono text-xs text-neutral-500">${escapeHtml(test.error ?? (test.passed ? `${formatValue(test.actual)} · ${test.executionTimeMs}ms` : `${formatValue(test.actual)} · expected ${formatValue(test.expected)} · ${test.executionTimeMs}ms`))}</span></div>`,
-      )
-      .join("");
-  document
-    .querySelectorAll<HTMLElement>("[data-python-execution]")
-    .forEach((panel) => {
-      const config = JSON.parse(
-        panel.dataset.config ?? '{"code":"","mode":"TASK","cases":[]}',
-      ) as PythonExecutionConfig;
-      const status = panel.querySelector("[data-status]");
-      const results = panel.querySelector("[data-results]");
-      const clearData =
-        panel.querySelector<HTMLButtonElement>("[data-clear-data]");
-      const chartContainer = panel.querySelector<HTMLElement>(
-        "[data-benchmark-chart]",
-      );
-      const canvas = chartContainer?.querySelector<HTMLCanvasElement>("canvas");
-      const legend = chartContainer?.querySelector<HTMLElement>(
-        "[data-benchmark-legend]",
-      );
-      const minInput = panel.querySelector<HTMLInputElement>(
-        "[data-benchmark-min]",
-      );
-      const maxInput = panel.querySelector<HTMLInputElement>(
-        "[data-benchmark-max]",
-      );
-      const stepInput = panel.querySelector<HTMLInputElement>(
-        "[data-benchmark-step]",
-      );
-      let currentCode = config.code;
-      let chart: Chart | undefined;
-      let benchmarkRunning = false;
-      let stopBenchmark = false;
-      const storageKey = config.storageKey ?? config.mode;
-      const renderLegend = () => {
-        if (!legend || !chart) return;
-        legend.innerHTML = chart.data.datasets
-          .map(
-            (dataset) =>
-              `<span class="inline-flex items-center gap-1"><i class="h-2.5 w-2.5 rounded-full" style="background:${dataset.borderColor}"></i>${escapeHtml(String(dataset.label ?? ""))}</span>`,
-          )
-          .join("");
-      };
+  getExecutionPanels().forEach((panel) => {
+    const config = JSON.parse(
+      panel.dataset.config ?? '{"code":"","mode":"TASK","cases":[]}',
+    ) as PythonExecutionConfig;
+    const runner = new PythonRunner();
+    const benchmarkRunner = new PythonRunner();
+    const controller = new PythonExecutionController(panel, config);
+    const {
+      status,
+      results,
+      clearData,
+      restoreOriginal,
+      chartContainer,
+      canvas,
+      legend,
+      minInput,
+      maxInput,
+      stepInput,
+      codeContainer,
+      copyOriginal,
+      copyCode,
+      pasteCode,
+      runButtons,
+    } = controller.elements;
+    let chart: Chart | undefined;
+    const storageKey = config.storageKey ?? config.mode;
+    const renderLegend = () => {
+      if (!legend || !chart) return;
+      legend.innerHTML = chart.data.datasets
+        .map(
+          (dataset) =>
+            `<span class="inline-flex items-center gap-1"><i class="h-2.5 w-2.5 rounded-full" style="background:${dataset.borderColor}"></i>${escapeHtml(String(dataset.label ?? ""))}</span>`,
+        )
+        .join("");
+    };
 
-      if (canvas && config.benchmark) {
-        chart = new Chart(canvas, {
-          type: "line",
-          data: {
-            labels: [],
-            datasets: [],
+    if (canvas && config.benchmark) {
+      chart = new Chart(canvas, {
+        type: "line",
+        data: {
+          labels: [],
+          datasets: [],
+        },
+        options: {
+          animation: false,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
           },
-          options: {
-            animation: false,
-            maintainAspectRatio: false,
-            plugins: {
-              legend: { display: false },
-            },
-            scales: {
-              x: { title: { display: true, text: "Input size (n)" } },
-              y: {
-                title: { display: true, text: "Time (ms)" },
-              },
+          scales: {
+            x: { title: { display: true, text: "Input size (n)" } },
+            y: {
+              title: { display: true, text: "Time (ms)" },
             },
           },
-        });
-      }
-
-      void loadSession(storageKey)
-        .then((session) => {
-          if (session) clearData?.classList.remove("hidden");
-          if (session?.code) currentCode = session.code;
-          if (session?.tests && results) {
-            results.innerHTML = renderTestResults(session.tests);
-          }
-          if (session?.benchmark && chart) {
-            const datasets = filterBenchmarkDatasets(
-              session.benchmark.datasets,
-              getBenchmarkEntrypoints(currentCode),
-            );
-            chart.data.labels = session.benchmark.labels;
-            chart.data.datasets =
-              datasets as unknown as typeof chart.data.datasets;
-            chartContainer?.classList.toggle("hidden", datasets.length === 0);
-            chart.update();
-            renderLegend();
-          }
-        })
-        .catch(() => undefined);
-
-      clearData?.addEventListener("click", async () => {
-        await clearSession(storageKey).catch(() => undefined);
-        currentCode = config.code;
-        if (results) {
-          results.innerHTML = "<p>Results appear here after execution.</p>";
-        }
-        if (chart) {
-          chart.data.labels = [];
-          chart.data.datasets = [];
-          chart.update();
-          chartContainer?.classList.add("hidden");
-        }
-        clearData.classList.add("hidden");
-        setStatus("Saved data cleared");
+        },
       });
+    }
 
-      const setStatus = (message: string) => {
-        if (status) status.textContent = message;
-      };
-      const copy = async (value: string, message: string) => {
-        try {
-          await navigator.clipboard.writeText(value);
-          setStatus(message);
-        } catch {
-          setStatus("Clipboard access is unavailable");
+    void loadSession(storageKey)
+      .then((session) => {
+        if (session) clearData?.classList.remove("hidden");
+        if (session?.code) {
+          controller.code = session.code;
+          if (codeContainer)
+            void updateDisplayedCode(codeContainer, controller.code);
         }
-      };
+        if (session?.tests && results) {
+          results.innerHTML = renderTestResults(session.tests);
+        }
+        if (session?.benchmark && chart) {
+          const datasets = filterBenchmarkDatasets(
+            session.benchmark.datasets,
+            getBenchmarkEntrypoints(controller.code),
+          );
+          chart.data.labels = session.benchmark.labels;
+          chart.data.datasets =
+            datasets as unknown as typeof chart.data.datasets;
+          chartContainer?.classList.toggle("hidden", datasets.length === 0);
+          chart.update();
+          renderLegend();
+        }
+      })
+      .catch(() => undefined);
 
-      panel
-        .querySelector("[data-copy-original]")
-        ?.addEventListener("click", () =>
-          copy(config.code, "Original code copied"),
-        );
-      panel
-        .querySelector("[data-copy-code]")
-        ?.addEventListener("click", () => copy(currentCode, "Code copied"));
-      panel
-        .querySelector("[data-paste-code]")
-        ?.addEventListener("click", async () => {
-          try {
-            const pasted = await navigator.clipboard.readText();
-            if (!pasted.trim()) {
-              setStatus("Clipboard is empty");
-              return;
-            }
-            currentCode = pasted;
-            void saveSession(storageKey, { code: currentCode }).catch(
-              () => undefined,
-            );
-            setStatus("Full code pasted");
-          } catch {
-            setStatus("Clipboard access is unavailable");
-          }
-        });
-      panel
-        .querySelectorAll("[data-run-tests], [data-run-benchmark]")
-        .forEach((runButton) =>
-          runButton.addEventListener("click", async (event) => {
-            const isBenchmarkButton =
-              runButton.hasAttribute("data-run-benchmark");
-            const button = event.currentTarget;
-            if (!(button instanceof HTMLButtonElement)) return;
-            if (isBenchmarkButton && benchmarkRunning) {
-              stopBenchmark = true;
-              button.textContent = "Stopping...";
-              return;
-            }
-            button.disabled = true;
-            const originalLabel = button.textContent;
-            if (isBenchmarkButton) {
-              benchmarkRunning = true;
-              stopBenchmark = false;
-              button.disabled = false;
-              button.textContent = "Stop benchmark";
-            }
-            setStatus("Running in isolated worker...");
-            try {
-              if (config.benchmark && isBenchmarkButton) {
-                await clearSession(storageKey);
-                await saveSession(storageKey, { code: currentCode });
-                const { generator } = config.benchmark;
-                const startN = Number(minInput?.value);
-                const maxN = Number(maxInput?.value);
-                const step = Number(stepInput?.value);
-                if (
-                  !Number.isInteger(startN) ||
-                  !Number.isInteger(maxN) ||
-                  !Number.isInteger(step) ||
-                  step <= 0 ||
-                  startN > maxN
-                ) {
-                  setStatus("Invalid benchmark range");
-                  benchmarkRunning = false;
-                  stopBenchmark = false;
-                  button.disabled = false;
-                  button.textContent = originalLabel;
-                  return;
-                }
-                chartContainer?.classList.remove("hidden");
-                if (chart) {
-                  chart.data.labels = [];
-                  chart.data.datasets = [];
-                  chart.update();
-                }
-                const measurementCount = Math.floor((maxN - startN) / step) + 1;
-                let lastChartUpdate = performance.now();
-                const entrypoints = getBenchmarkEntrypoints(currentCode);
-                if (!entrypoints.length) {
-                  throw new Error("No task_* entrypoints were defined");
-                }
-                const activeEntrypoints = new Set(entrypoints);
-                const timeoutAttempts = new Map<string, number>();
-                if (chart) {
-                  for (const name of entrypoints) {
-                    const color =
-                      benchmarkColors[
-                        chart.data.datasets.length % benchmarkColors.length
-                      ];
-                    chart.data.datasets.push({
-                      label: name,
-                      data: [],
-                      borderColor: color,
-                      backgroundColor: color,
-                      pointRadius: 3,
-                      tension: 0.2,
-                    });
-                  }
-                  renderLegend();
-                }
-                for (
-                  let index = 0, n = startN;
-                  n <= maxN;
-                  index += 1, n += step
-                ) {
-                  if (stopBenchmark || !activeEntrypoints.size) break;
-                  const generated = await runner.run(
-                    generator,
-                    [n],
-                    3000,
-                    "task",
-                  );
-                  if (generated.error || generated.stderr) {
-                    throw new Error(generated.error ?? generated.stderr);
-                  }
-                  if (!Array.isArray(generated.output)) {
-                    throw new Error(
-                      "Benchmark generator must return an inputs array",
-                    );
-                  }
-                  const timings = new Map<string, number>();
-                  for (const name of activeEntrypoints) {
-                    const output = await runner.run(
-                      currentCode,
-                      generated.output,
-                      3000,
-                      name,
-                    );
-                    if (output.error?.startsWith("Time Limit Exceeded")) {
-                      const attempts = (timeoutAttempts.get(name) ?? 0) + 1;
-                      timeoutAttempts.set(name, attempts);
-                      if (attempts >= 3) activeEntrypoints.delete(name);
-                      continue;
-                    }
-                    if (output.error || output.stderr) {
-                      throw new Error(
-                        `n=${n}, ${name}: ${output.error ?? output.stderr}`,
-                      );
-                    }
-                    timings.set(
-                      name,
-                      output.executionTimes?.[name] ?? output.executionTimeMs,
-                    );
-                  }
-                  chart?.data.labels?.push(String(n));
-                  for (const dataset of chart?.data.datasets ?? []) {
-                    dataset.data.push(
-                      timings.get(String(dataset.label)) ?? null,
-                    );
-                  }
-                  const isFinalMeasurement = index === measurementCount - 1;
-                  if (
-                    performance.now() - lastChartUpdate >= 1000 ||
-                    isFinalMeasurement
-                  ) {
-                    chart?.update();
-                    lastChartUpdate = performance.now();
-                    if (chart) {
-                      await saveSession(storageKey, {
-                        code: currentCode,
-                        benchmark: {
-                          labels: chart.data.labels ?? [],
-                          datasets: chart.data.datasets,
-                        },
-                      }).catch(() => undefined);
-                    }
-                  }
-                  setStatus(`Benchmarking ${n}/${maxN}...`);
-                }
-                setStatus(
-                  stopBenchmark
-                    ? "Benchmark stopped"
-                    : `Benchmark complete: ${measurementCount} measurements`,
-                );
-              } else if (config.mode === "EXAMPLE") {
-                const output = await runner.run(currentCode);
-                const stdout = output.stdout || "(no stdout)";
-                const stderr = output.stderr || "(no stderr)";
-                if (results) {
-                  results.innerHTML = `<div class="space-y-3"><div><p class="font-bold text-neutral-800">stdout</p><pre class="mt-1 overflow-auto rounded-xl bg-neutral-100 px-4 py-3 font-mono text-xs text-neutral-800">${escapeHtml(stdout)}</pre></div><div><p class="font-bold text-neutral-800">stderr</p><pre class="mt-1 overflow-auto rounded-xl bg-neutral-100 px-4 py-3 font-mono text-xs text-neutral-800">${escapeHtml(stderr)}</pre></div>${output.error ? `<div><p class="font-bold text-red-600">error</p><pre class="mt-1 overflow-auto rounded-xl bg-red-50 px-4 py-3 font-mono text-xs text-red-700">${escapeHtml(output.error)}</pre></div>` : ""}</div>`;
-                }
-                setStatus(
-                  output.error ? "Execution failed" : "Example executed",
-                );
-              } else {
-                const output = await runTestCases(
-                  runner,
-                  currentCode,
-                  config.cases,
-                );
-                if (results) results.innerHTML = renderTestResults(output);
-                void saveSession(storageKey, {
-                  code: currentCode,
-                  tests: output,
-                }).catch(() => undefined);
-              }
-              benchmarkRunning = false;
-              stopBenchmark = false;
-              button.disabled = false;
-              button.textContent = originalLabel;
-            } catch (error) {
-              benchmarkRunning = false;
-              stopBenchmark = false;
-              button.disabled = false;
-              button.textContent = originalLabel;
-              setStatus(error instanceof Error ? error.message : String(error));
-              button.disabled = false;
-            }
-          }),
-        );
+    clearData?.addEventListener("click", async () => {
+      await clearSession(storageKey).catch(() => undefined);
+      controller.code = config.code;
+      if (results) {
+        results.innerHTML = "<p>Results appear here after execution.</p>";
+      }
+      if (chart) {
+        chart.data.labels = [];
+        chart.data.datasets = [];
+        chart.update();
+        chartContainer?.classList.add("hidden");
+      }
+      clearData.classList.add("hidden");
+      setStatus("Saved data cleared");
     });
+
+    const setStatus = (message: string) => {
+      if (status) status.textContent = message;
+    };
+    const copy = async (value: string, message: string) => {
+      try {
+        await navigator.clipboard.writeText(value);
+        setStatus(message);
+      } catch {
+        setStatus("Clipboard access is unavailable");
+      }
+    };
+
+    copyOriginal?.addEventListener("click", () =>
+      copy(config.code, "Original code copied"),
+    );
+    restoreOriginal?.addEventListener("click", () => {
+      controller.code = config.code;
+      if (codeContainer)
+        void updateDisplayedCode(codeContainer, controller.code);
+      void saveSession(storageKey, { code: controller.code }).catch(
+        () => undefined,
+      );
+      setStatus("Code restored to original");
+    });
+    copyCode?.addEventListener("click", () =>
+      copy(controller.code, "Code copied"),
+    );
+    pasteCode?.addEventListener("click", async () => {
+      try {
+        const pasted = await navigator.clipboard.readText();
+        if (!pasted.trim()) {
+          setStatus("Clipboard is empty");
+          return;
+        }
+        controller.code = pasted;
+        if (codeContainer)
+          void updateDisplayedCode(codeContainer, controller.code);
+        void saveSession(storageKey, { code: controller.code }).catch(
+          () => undefined,
+        );
+        setStatus("Full code pasted");
+      } catch {
+        setStatus("Clipboard access is unavailable");
+      }
+    });
+    runButtons.forEach((runButton) =>
+      runButton.addEventListener("click", async (event) => {
+        const isBenchmarkButton = runButton.hasAttribute("data-run-benchmark");
+        const button = event.currentTarget;
+        if (!(button instanceof HTMLButtonElement)) return;
+        if (isBenchmarkButton && controller.state.benchmarkRunning) {
+          controller.state.stopBenchmark = true;
+          button.textContent = "Stopping...";
+          return;
+        }
+        button.disabled = true;
+        const originalLabel = button.textContent;
+        if (isBenchmarkButton) {
+          controller.state.benchmarkRunning = true;
+          controller.state.stopBenchmark = false;
+          button.disabled = false;
+          button.textContent = "Stop benchmark";
+        }
+        setStatus("Running in isolated worker...");
+        try {
+          if (config.benchmark && isBenchmarkButton) {
+            await clearSession(storageKey);
+            await saveSession(storageKey, { code: controller.code });
+            const { generator } = config.benchmark;
+            const startN = Number(minInput?.value);
+            const maxN = Number(maxInput?.value);
+            const step = Number(stepInput?.value);
+            if (
+              !Number.isInteger(startN) ||
+              !Number.isInteger(maxN) ||
+              !Number.isInteger(step) ||
+              step <= 0 ||
+              startN > maxN
+            ) {
+              setStatus("Invalid benchmark range");
+              controller.state.benchmarkRunning = false;
+              controller.state.stopBenchmark = false;
+              button.disabled = false;
+              button.textContent = originalLabel;
+              return;
+            }
+            chartContainer?.classList.remove("hidden");
+            if (chart) {
+              chart.data.labels = [];
+              chart.data.datasets = [];
+              chart.update();
+            }
+            const measurementCount = Math.floor((maxN - startN) / step) + 1;
+            let lastChartUpdate = performance.now();
+            const entrypoints = getBenchmarkEntrypoints(controller.code);
+            if (!entrypoints.length) {
+              throw new Error("No task_* entrypoints were defined");
+            }
+            const activeEntrypoints = new Set(entrypoints);
+            const timeoutAttempts = new Map<string, number>();
+            if (chart) {
+              for (const name of entrypoints) {
+                const color =
+                  benchmarkColors[
+                    chart.data.datasets.length % benchmarkColors.length
+                  ];
+                chart.data.datasets.push({
+                  label: name,
+                  data: [],
+                  borderColor: color,
+                  backgroundColor: color,
+                  pointRadius: 3,
+                  tension: 0.2,
+                });
+              }
+              renderLegend();
+            }
+            for (let index = 0, n = startN; n <= maxN; index += 1, n += step) {
+              if (controller.state.stopBenchmark || !activeEntrypoints.size)
+                break;
+              setStatus(`Benchmarking ${n}/${maxN}...`);
+              const generated = await benchmarkRunner.run(
+                generator,
+                [n],
+                3000,
+                "task",
+              );
+              if (generated.error || generated.stderr) {
+                throw new Error(generated.error ?? generated.stderr);
+              }
+              if (!Array.isArray(generated.output)) {
+                throw new Error(
+                  "Benchmark generator must return an inputs array",
+                );
+              }
+              const timings = new Map<string, number>();
+              for (const name of activeEntrypoints) {
+                const output = await benchmarkRunner.run(
+                  controller.code,
+                  generated.output,
+                  3000,
+                  name,
+                );
+                if (output.error?.startsWith("Time Limit Exceeded")) {
+                  const attempts = (timeoutAttempts.get(name) ?? 0) + 1;
+                  timeoutAttempts.set(name, attempts);
+                  if (attempts >= 3) activeEntrypoints.delete(name);
+                  continue;
+                }
+                if (output.error || output.stderr) {
+                  throw new Error(
+                    `n=${n}, ${name}: ${output.error ?? output.stderr}`,
+                  );
+                }
+                timings.set(
+                  name,
+                  output.executionTimes?.[name] ?? output.executionTimeMs,
+                );
+              }
+              chart?.data.labels?.push(String(n));
+              for (const dataset of chart?.data.datasets ?? []) {
+                dataset.data.push(timings.get(String(dataset.label)) ?? null);
+              }
+              const isFinalMeasurement = index === measurementCount - 1;
+              if (
+                performance.now() - lastChartUpdate >= 1000 ||
+                isFinalMeasurement
+              ) {
+                chart?.update();
+                lastChartUpdate = performance.now();
+                if (chart) {
+                  await saveSession(storageKey, {
+                    code: controller.code,
+                    benchmark: {
+                      labels: chart.data.labels ?? [],
+                      datasets: chart.data.datasets,
+                    },
+                  }).catch(() => undefined);
+                }
+              }
+            }
+            setStatus(
+              controller.state.stopBenchmark
+                ? "Benchmark stopped"
+                : `Benchmark complete: ${measurementCount} measurements`,
+            );
+          } else if (config.mode === "EXAMPLE") {
+            const output = await runner.run(controller.code);
+            if (results) results.innerHTML = renderExampleResult(output);
+            setStatus(output.error ? "Execution failed" : "Example executed");
+          } else {
+            const output = await runTestCases(
+              runner,
+              controller.code,
+              config.cases,
+              3000,
+              (completed, total) =>
+                setStatus(`Running tests ${completed}/${total}...`),
+            );
+            if (results) results.innerHTML = renderTestResults(output);
+            void saveSession(storageKey, {
+              code: controller.code,
+              tests: output,
+            }).catch(() => undefined);
+            setStatus("Tests complete");
+          }
+          controller.state.benchmarkRunning = false;
+          controller.state.stopBenchmark = false;
+          button.disabled = false;
+          button.textContent = originalLabel;
+        } catch (error) {
+          controller.state.benchmarkRunning = false;
+          controller.state.stopBenchmark = false;
+          button.disabled = false;
+          button.textContent = originalLabel;
+          setStatus(error instanceof Error ? error.message : String(error));
+          button.disabled = false;
+        }
+      }),
+    );
+  });
 </script>

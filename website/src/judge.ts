@@ -14,6 +14,7 @@ export async function runTestCases(
   code: string,
   cases: TestCase[],
   timeoutMs = 3000,
+  onProgress?: (completed: number, total: number) => void,
 ): Promise<TestResult[]> {
   const results: TestResult[] = [];
   for (const testCase of cases) {
@@ -26,6 +27,7 @@ export async function runTestCases(
       error: result.error ?? (result.stderr || undefined),
       executionTimeMs: result.executionTimeMs,
     });
+    onProgress?.(results.length, cases.length);
   }
   return results;
 }

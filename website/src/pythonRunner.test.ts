@@ -61,6 +61,21 @@ describe("PythonRunner", () => {
     });
   });
 
+  it("reuses a healthy worker for sequential runs", async () => {
+    const workers: FakeWorker[] = [];
+    const runner = new PythonRunner(() => {
+      const worker = new FakeWorker();
+      workers.push(worker);
+      return worker as unknown as Worker;
+    });
+
+    await runner.run("print('first')");
+    await runner.run("print('second')");
+
+    expect(workers).toHaveLength(1);
+    expect(workers[0].terminated).toBe(false);
+  });
+
   it("ignores responses belonging to another request", async () => {
     class NoisyWorker extends FakeWorker {
       override postMessage(payload: RunRequest) {

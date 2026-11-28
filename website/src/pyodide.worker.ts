@@ -20,7 +20,8 @@ self.onmessage = async ({ data }: MessageEvent<RunRequest>) => {
     const pyodide = await getPyodide();
     pyodide.globals.set("__user_code__", data.code);
     pyodide.globals.set("__user_stdin__", data.stdin ?? "");
-    pyodide.globals.set("__task_inputs__", data.inputs ?? []);
+    const taskInputs = pyodide.toPy(data.inputs ?? [], { depth: -1 });
+    pyodide.globals.set("__task_inputs__", taskInputs);
     pyodide.globals.set("__run_task__", data.inputs !== undefined);
     pyodide.globals.set("__entrypoint__", data.entrypoint ?? "");
     await pyodide.runPythonAsync(`
@@ -34,6 +35,9 @@ try:
     __task_namespace__ = {"__name__": "__main__"}
     exec(__user_code__, __task_namespace__)
     if __run_task__:
+        # Convert the JavaScript input proxy to a native Python list before
+        # passing it to user code (which may rely on list methods).
+        __task_inputs__ = list(__task_inputs__)
         if __entrypoint__:
             __task_functions__ = [(__entrypoint__, __task_namespace__[__entrypoint__])]
         else:
@@ -94,6 +98,7 @@ finally:
       ...(data.inputs !== undefined ? { output, executionTimes } : {}),
       executionTimeMs: Math.round(performance.now() - start),
     } satisfies RunResponse);
+    taskInputs.destroy?.();
   } catch (error) {
     self.postMessage({
       id: data.id,
