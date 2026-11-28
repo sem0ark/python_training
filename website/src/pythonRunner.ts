@@ -16,7 +16,12 @@ export class PythonRunner {
     this.worker = createWorker();
   }
 
-  run(code: string, stdin = "", timeoutMs = 3000): Promise<RunResponse> {
+  run(
+    code: string,
+    input: string | unknown[] = "",
+    timeoutMs = 3000,
+    entrypoint?: string,
+  ): Promise<RunResponse> {
     return new Promise((resolve) => {
       const id = crypto.randomUUID();
       const start = performance.now();
@@ -38,7 +43,9 @@ export class PythonRunner {
         resolve(event.data);
       };
       this.worker.addEventListener("message", handleMessage);
-      const payload: RunRequest = { id, code, stdin };
+      const payload: RunRequest = Array.isArray(input)
+        ? { id, code, inputs: input, entrypoint }
+        : { id, code, stdin: input };
       this.worker.postMessage(payload);
     });
   }

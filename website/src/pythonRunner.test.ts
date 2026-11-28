@@ -1,10 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 import { loadPyodide } from "pyodide";
 import { PythonRunner } from "./pythonRunner";
+import type { RunRequest } from "./types";
 
 class FakeWorker {
   terminated = false;
   constructor(private readonly responds = true) {}
+  lastPayload?: RunRequest;
   private listener?: (event: MessageEvent) => void;
   addEventListener(_type: string, listener: (event: MessageEvent) => void) {
     this.listener = listener;
@@ -12,7 +14,8 @@ class FakeWorker {
   removeEventListener() {
     this.listener = undefined;
   }
-  postMessage(payload: { id: string }) {
+  postMessage(payload: RunRequest) {
+    this.lastPayload = payload;
     if (!this.responds) return;
     setTimeout(() => {
       if (!this.terminated)
@@ -45,9 +48,22 @@ describe("PythonRunner", () => {
     });
   });
 
+  it("forwards array inputs and an explicit entrypoint", async () => {
+    const worker = new FakeWorker();
+    const runner = new PythonRunner(() => worker as unknown as Worker);
+
+    await runner.run("def task(n): return n", [42], 3000, "task");
+
+    expect(worker.lastPayload).toMatchObject({
+      code: "def task(n): return n",
+      inputs: [42],
+      entrypoint: "task",
+    });
+  });
+
   it("ignores responses belonging to another request", async () => {
     class NoisyWorker extends FakeWorker {
-      override postMessage(payload: { id: string }) {
+      override postMessage(payload: RunRequest) {
         setTimeout(
           () =>
             this.listenerForTest?.({

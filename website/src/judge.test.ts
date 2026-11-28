@@ -15,41 +15,41 @@ describe("runTestCases", () => {
       run: vi
         .fn()
         .mockResolvedValueOnce({
-          stdout: "first\n",
+          output: { value: "first" },
           stderr: "",
           executionTimeMs: 2,
         })
         .mockResolvedValueOnce({
-          stdout: "wrong\n",
+          output: { value: "wrong" },
           stderr: "",
           executionTimeMs: 3,
         }),
     };
     const cases = [
-      { input: "a", expected: "first" },
-      { input: "b", expected: "expected" },
+      { inputs: ["a"], expected: { value: "first" } },
+      { inputs: ["b"], expected: { value: "expected" } },
     ];
 
     await expect(
       runTestCases(runner as never, "code", cases, 50),
     ).resolves.toEqual([
       {
-        input: "a",
-        expected: "first",
-        actual: "first",
+        inputs: ["a"],
+        expected: { value: "first" },
+        actual: { value: "first" },
         passed: true,
         executionTimeMs: 2,
       },
       {
-        input: "b",
-        expected: "expected",
-        actual: "wrong",
+        inputs: ["b"],
+        expected: { value: "expected" },
+        actual: { value: "wrong" },
         passed: false,
         executionTimeMs: 3,
       },
     ]);
-    expect(runner.run).toHaveBeenNthCalledWith(1, "code", "a", 50);
-    expect(runner.run).toHaveBeenNthCalledWith(2, "code", "b", 50);
+    expect(runner.run).toHaveBeenNthCalledWith(1, "code", ["a"], 50);
+    expect(runner.run).toHaveBeenNthCalledWith(2, "code", ["b"], 50);
   });
 
   it("returns Python errors and stderr as failed results", async () => {
@@ -57,24 +57,52 @@ describe("runTestCases", () => {
       run: vi
         .fn()
         .mockResolvedValueOnce({
-          stdout: "",
+          output: undefined,
           stderr: "traceback",
           error: "SyntaxError",
           executionTimeMs: 1,
         })
         .mockResolvedValueOnce({
-          stdout: "",
+          output: undefined,
           stderr: "runtime output",
           executionTimeMs: 1,
         }),
     };
     const results = await runTestCases(runner as never, "bad", [
-      { input: "", expected: "" },
-      { input: "", expected: "" },
+      { inputs: [], expected: "" },
+      { inputs: [], expected: "" },
     ]);
 
     expect(results[0].error).toBe("SyntaxError");
     expect(results[0].passed).toBe(false);
     expect(results[1].error).toBe("runtime output");
+  });
+
+  it("checks the outputs of multiple implementations", async () => {
+    const runner = {
+      run: vi.fn().mockResolvedValue({
+        output: { task_fast: 5, task_clear: 5 },
+        stderr: "",
+        executionTimeMs: 4,
+        executionTimes: { task_fast: 1, task_clear: 3 },
+      }),
+    };
+    const cases = [
+      {
+        inputs: [5],
+        expected: { task_fast: 5, task_clear: 5 },
+      },
+    ];
+
+    await expect(runTestCases(runner as never, "code", cases)).resolves.toEqual(
+      [
+        {
+          ...cases[0],
+          actual: { task_fast: 5, task_clear: 5 },
+          passed: true,
+          executionTimeMs: 4,
+        },
+      ],
+    );
   });
 });
