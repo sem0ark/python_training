@@ -20,14 +20,11 @@ self.onmessage = async ({ data }: MessageEvent<RunRequest>) => {
     const pyodide = await getPyodide();
     pyodide.globals.set("__user_code__", data.code);
     pyodide.globals.set("__user_stdin__", data.stdin ?? "");
-    pyodide.globals.set(
-      "__task_inputs_json__",
-      JSON.stringify(data.inputs ?? []),
-    );
+    pyodide.globals.set("__task_inputs__", data.inputs ?? []);
     pyodide.globals.set("__run_task__", data.inputs !== undefined);
     pyodide.globals.set("__entrypoint__", data.entrypoint ?? "");
     await pyodide.runPythonAsync(`
-import io, json, sys, time, types
+import io, sys, time, types
 _stdout = io.StringIO()
 _stderr = io.StringIO()
 sys.stdin = io.StringIO(__user_stdin__)
@@ -37,7 +34,6 @@ try:
     __task_namespace__ = {"__name__": "__main__"}
     exec(__user_code__, __task_namespace__)
     if __run_task__:
-        __task_inputs__ = json.loads(__task_inputs_json__)
         if __entrypoint__:
             __task_functions__ = [(__entrypoint__, __task_namespace__[__entrypoint__])]
         else:

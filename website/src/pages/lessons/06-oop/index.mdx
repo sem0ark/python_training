@@ -1,0 +1,191 @@
+---
+layout: ../../../layouts/LectureLayout.astro
+title: Object-Oriented Programming in Python
+---
+
+import PythonExecution from "../../../components/PythonExecution.astro";
+import oopExample from "./examples/principles.py?raw";
+
+# 06: Object-oriented programming in Python
+
+**OOP vs. other Programming Paradigms. OOP Principles**
+
+- OOP vs. Functional Programming vs. Procedural Programming.
+
+High-level overview of OOP principles:
+
+- What is Abstraction and its purposes?
+- What is Encapsulation and its purposes? Diffs between data hiding and encapsulation ? Name mangling rules and access (one, double `_`)
+- What is Polymorphism and its purposes?
+- What is duck-typing ? Is it also polymorphism?
+- What is Inheritance and its purposes?
+- Inheritance vs composition (aggregation)
+
+Recommended links:
+
+- [OOP patterns](https://refactoring.guru/design-patterns/python)
+- MRO
+  - https://stackoverflow.com/questions/47117327/is-mro-order-depth-first-or-breadth-first
+  - https://www.python.org/download/releases/2.3/mro/
+
+## Overview
+
+->> PYINT-01 Introduction to Python
+OOP vs. Functional Programming vs. Procedural Programming.
+
+1. **Object-Oriented Programming (OOP)** `Python, Java, C++`
+   Code -> objects = data + behavior. Emphasizes real-world modeling using classes and objects.
+2. **Functional Programming (FP)** `Haskell, Scala, Python`
+   Code -> first-class functions + immutable data. Avoids changing-state and mutable data.
+   Functions can be `passed as arguments, returned, stored in variables`.
+3. **Procedural Programming** `C, Pascal`
+   - Code -> procedures/routines (functions) + sequence of instructions to perform a task. Typically _involves a linear flow_ of execution.
+
+|               | OOP                                          | FP                                   | PP                               |
+| ------------- | -------------------------------------------- | ------------------------------------ | -------------------------------- |
+| Primitives    | Objects & Classes                            | Functions & Immutability             | Procedures (Functions)           |
+| _State is_    | Encapsulated in objects                      | Immutable                            | Stored in global/local variables |
+| _Modularity_  | High                                         | High                                 | Medium                           |
+| _Reusability_ | High `but needs relation complexity control` | High `but needs granularity control` | Limited                          |
+| _Use Cases_   | Large, entity-based, complex systems         | Math.computation, data pipelines     | Small scripts                    |
+| Example       | GUI Applications, CRUD apps                  | Data Analysis, AI                    | Embedded systems                 |
+
+## Core OOP
+
+### Elements
+
+OOP - programming methodology, where all necessary parts are shown as _objects_, each of which is an instance of some _class_, classes create a _hierarchy of inheritance/composition_.
+
+**Class** - some blueprint, which is used to build _objects_.
+
+- _Super-class_ - parent class which properties are inherited from.
+- _Sub-classes_ - all the children of the parent class.
+
+### Concepts
+
+#### Abstraction
+
+-> hiding implementation details and showing only essential features of object.
+
+- It allows to represent systems as a hierarchy of details.
+- `EX: when driving a car, we only care about steering wheel, accelerator, and brakes.`
+
+**NB!** For languages like Python, it is applicable as an idea, but not as code primitive, when it comes to `abstract classes, interfaces, etc.`
+
+Purpose:
+
+- Simplifies the design of systems.
+- Reduces complexity.
+- Focuses on "what" an object does rather than "how" it does it.
+
+#### Encapsulation
+
+-> combining data & behaviors in a single entity (class).
+In case of OO languages - restricts direct access via private/protected properties. Gives the concept of interfaces, abstract classes and other tools for over-engineering your codebase.
+
+_Data Hiding_ -> specific aspect of encapsulation that focuses on restricting access to internal attributes/methods.
+
+**NB!** Use only when necessary. Consider a higher priority _when designing elements that are actually external_ i.e. used by other developers, teams, services. A lot of arguably bad ideas are justified as "encapsulation", especially in older books or uni lectures `EX: mutating setters & getters, middleman classes, confusing facades, etc.`
+
+Purpose:
+
+- Hiding internal state and details from external access.
+- Allows for more modular design and easier maintenance.
+- Can give control over how data is accessed/modified.
+
+> **Encapsulation in Python**
+> _Single underscore `_`\_ attributes/functions are considered "private" and should be treated as non-public. It is only a convention though.
+>
+> _Double underscore `__`_ attributes/functions' names are transformed internally to avoid accidental access.
+> `EX: __do_work -> _Employee__do_work`
+
+#### Polymorphism
+
+-> different objects being handled with the same interface.
+`EX: giving different implementations for the same call`
+`EX: mimicing other objects`
+
+- Enables one interface to represent different underlying types.
+- Allows function to behave differently based on context.
+  `EX: method overriding`
+
+(++) Code flexibility and extensibility.
+
+**Duck typing** (form of polymorphysm)
+-> suitability is determined by methods/attributes, not actual type.
+"If it looks like a duck and quacks like a duck, it is a duck."
+
+#### Inheritance
+
+-> allows one class (child) to acquire properties & methods of another class (parent). It enables code reuse and establishes hierarchical relationship between classes.
+
+- Allows creation of a hierarchy of classes.
+- Allows extension/customization of parent class behavior.
+
+**NB!** Inheritance can result in a lot of problems if overused, especially when thinking from just domain perspective and not code.
+`EX: toggle button is a toggleable or a clickable? also togglable is always clickable or not, and other philosophical questions...`
+
+### Object Relations
+
+- **Inheritance** - getting properties from parent class.
+- **Implementation** - inheriting from an interface and creating implementations for all its definitions.
+- **Association** - one object is using other object or is dependent on it.
+- **Aggregation** - `part-whole` relation between two objects.
+  - One object _"partially" contains_ other.
+  - Container has only a reference and does not control lifecycle.
+- **Composition** `Aggregation++` - `part-whole` relation between two objects, when one object _fully contains_ other.
+  - One object _"fully" contains_ other.
+  - The component can exist only as a part of the container.
+    i.e. Container creates and deletes the inner object.
+
+<PythonExecution mode="EXAMPLE"
+  task="Combine encapsulation, duck typing, and composition"
+  description="Run the self-contained example to see different objects used through one interface."
+  code={oopExample}
+/>
+
+## Note about patters
+
+`because I want to mention them`
+_Development pattern_ - a generalized solution to some specific problem in architecture. Compared to libraries / functions, we _need to adapt the pattern to our problem_ and implement it.
+
+Defined by:
+
+- Problem it solves.
+- Motivations to the solution of the problem.
+- Structure of classes, constructing the solution.
+- Programming language example.
+- Specifics of implementations in different contexts.
+- Relations with other patterns.
+
+All patterns can be classified into:
+By abstraction level:
+
+- _idioms_ - not really universal and used in one programming language, often define what is an "expected way of doing things".
+- _architecture patterns_ - can be implemented in any language and much more general.
+
+By function:
+
+- **Creational** - flexible creation of objects / object structures.
+- **Structural** - defining relations between objects.
+- **Behavioral** - defining communication between objects.
+
+> **Why to use?**
+>
+> - Ideas in patterns _can be trusted and are checked by time_, so we can use them without any risks and additional inventions.
+> - You do _fewer errors by using universal solutions_.
+> - You would _faster describe your ideas_ by using standard patterns everyone knows.
+
+> **Criticism of patterns**
+> It seems like only lazy people haven't criticized design patterns yet.
+>
+> `"Hacks" for a weak programming language`
+> Usually the need for patterns arises when people choose a prog. language/technology that lacks necessary level of abstraction => patterns become a way to give a language "super-abilities".
+> `EX: Strategy pattern can be implemented with a lambda in Python.`
+>
+> `Inefficient solutions`
+> Patterns try to systematize approaches that are already widely used.
+> => This unification is viewed by many as a dogma -> implemented without adapting to context.
+>
+> `Unjustified use`
+> Having learned about patterns, novices try to apply them everywhere, even in situations where simpler code would do just fine.

@@ -1,0 +1,289 @@
+---
+layout: ../../../layouts/LectureLayout.astro
+title: Python Imports and Dependencies
+---
+
+import PythonExecution from "../../../components/PythonExecution.astro";
+import importsExample from "./examples/imports.py?raw";
+
+# 05: Python imports and dependencies
+
+**Imports and Modules**
+Please, describe the following topics:
+
+- How do you import modules/objects?
+- What does `import` do? (4 steps including searching in imported cache + sys.path)
+- What does `from` do?
+- `import` vs. `from` - their differences, pros and cons.
+- Wildcard import - what is it? Is it good or bad?
+- What is cyclic import? How to avoid it?
+- What is this: `import x as y`. Its purpose?
+- What will happen if you try to import the same module twice?
+- How does Python know if a module was already imported or not?
+- What is `reload()`?
+- What is `__all__` used for?
+
+**Python Packages**
+Please, describe the following topics:
+
+- What is a package in Python?
+- 3 useful things `__init__.py` does for us
+- When will the code of `__init__.py` file be executed?
+- How many times the code inside `__init__.py` is executed?
+- What is the (implicit) namespace package in Python? The purpose and how it different from normal packages
+- `__main__.py` file purpose.
+- What is relative import and how to use it? Show the example
+
+**Python dependencies**
+Please, describe the following topics:
+
+- Introduction to Python dependencies
+  - What is the definition of Python dependencies and how can we explain them?
+  - What role do dependencies play in Python projects?
+- Reasons behind the appearance of dependencies
+  - How do the growth and complexity of Python projects contribute to the emergence of dependencies?
+  - Why do we reuse code and leverage external libraries?
+  - How does collaboration within a development team and sharing code create dependencies?
+- Common errors that might appear due to dependencies
+  - What happens when there are conflicting versions of libraries?
+  - How can missing dependencies lead to import errors?
+  - Can incompatible dependencies appear across different Python versions?
+- Strategies for solving dependency-related problems
+  - How can we ensure project environment's consistency and reproducibility?
+  - How to handle upgrading, downgrading, or replacing problematic dependencies?
+- Introduction to virtual environments using `virtualenv`
+  - What is the purpose and functionality of virtual environments using `virtualenv`?
+  - How can we create and manage virtual environments?
+- Managing dependencies effectively
+  - How can we use tools like `pip` and `requirements.txt` to handle dependencies?
+  - What are the best practices for maintaining dependency information?
+- Exploring other dependency management tools: Poetry
+  - What are the benefits and features of using Poetry compared to traditional dependency management tools?
+  - How do we setup and use Poetry in a Python project?
+
+Note: some the things here can be read in something like:
+
+- [wtfpython github](https://github.com/satwikkansal/wtfpython/tree/master)
+- or [youtube](https://www.youtube.com/watch?v=t863QfAOmlY)
+
+## Imports & Modules
+
+### Syntax
+
+#### Standard imports
+
+- **`import module`**: Imports the entire module.
+  Access objects via `module.object`.
+  - **`import a.b.c`**: Loads `a`, `a.b`, and `a.b.c`. Binds the top-level name `a` to the local scope.
+  - **`from a.b import c`**: Loads `a` and `a.b`. Binds name `c` (submodule / attribute) to the local scope.
+- **`import module as alias`**: Renames the module within the current script for brevity or to avoid name collisions.
+- Wildcard Imports `from module import *` -> imports all names from a module except those starting with `_...` or all defined in `__all__` if it exists.
+  _NB! Bad Practice_ - Pollutes namespace, makes it impossible for linters to detect undefined names, leads to "shadowing" (when 2 modules have same function name).
+
+#### "From" import
+
+- **`from module import object`**: Imports a specific object into the current namespace.
+- **`from ... import *`** binds all names defined in imported module, except those beginning with `_...`.
+  This form can only be used at module level.
+
+| Feature       | `import module`                         | `from module import name`                                                                           |
+| :------------ | :-------------------------------------- | :-------------------------------------------------------------------------------------------------- |
+| **Namespace** | Keeps objects in module's namespace.    | Copies objects into `local` namespace.                                                              |
+| **Pros**      | Prevents name collisions; clear origin. | Cleaner code for specific tools, but in case of importing actual objects, has catches with mocking. |
+| **Cons**      | More verbose.                           | Risk of overwriting local variables.                                                                |
+
+#### Relative vs Absolute
+
+_Absolute imports_ `from a.b import c` -> Loads `a` and `a.b`.
+Binds name `c` (submodule / attribute) to the local scope.
+
+_Relative imports_ -> base location on `__name__`
+
+- Use leading dots to refer to the current and parent packages.
+- Only allowed with `from ... import ...` syntax.
+
+_NB!_ do not work in scripts executed directly by file path.
+EX: `from . import x` calculates the absolute name based on `__name__`, loads that module, binds `x` locally.
+
+```python
+# structure:
+# parent/
+#   ├── __init__.py
+#   ├── sub_a/
+#   │     ├── __init__.py
+#   │     └── mod_x.py
+#   └── sub_b/
+#         ├── __init__.py
+#         └── mod_y.py
+
+# Inside mod_y.py:
+from . import mod_z          # Current package (sub_b)
+from ..sub_a import mod_x    # Sibling package (sub_a)
+from .. import some_func     # Parent package
+```
+
+### What it is actually doing:
+
+https://docs.python.org/3/reference/import.html
+What does `import` do?
+
+1. **Search the Cache:** Python first looks for the module name in `sys.modules` to see if it has already been imported.
+   Note: this is also why it is possible to monkeypatch values exposed in the modules when doing unit tests.
+2. If not cached, Python [searches `sys.meta_path`](https://docs.python.org/3/reference/import.html#the-meta-path), which contains "finders" `built-in, frozen, path-based` to locate the module.
+3. **Path Search (`sys.path`):** The path-based finder traverses `sys.path` (and package `__path__` attributes) looking for the module on the filesystem or other locations.
+   1. Current directory
+      _TIP_: in case of having issues with the main entry point not being in the root of the project you can insert an actual expected root directory path here.
+   2. `PYTHONPATH`
+   3. Standard libraries
+   4. Site-packages
+4. **Load and Bind:** Once found, a module object is created and initialized (code is executed).
+   -> `variables, functions, classes` defined during execution become attributes of module object.
+   Also here is where the source code is compiled to bytecode (`.pyc`) if bytecode is missing/outdated `based on the modified date values`.
+
+### Without syntax sugar
+
+> Regardless of whether you use `import x` or `from x import y`, the module `x` is **always** fully executed and added to `sys.modules`
+
+```python
+# Standard Import
+import os.path
+# Result: 'os' is in locals(). You access via 'os.path'.
+
+# From Import
+from os import path
+# Result: 'path' is in locals(). 'os' is not.
+# You cannot call 'os.mkdir()', even though the 'os' module was loaded.
+```
+
+`from ... import ...` does:
+
+1. Invoking import internals to load the module
+2. Name-binding from that module's dictionary into `local()`
+
+```python
+# Waht we see:
+from math import sqrt, pi
+
+# What is does:
+import sys
+
+# 1. Invoke the machinery (returns the module object)
+# 'fromlist' tells Python we want specific attributes
+_temp_math = __import__('math', fromlist=['sqrt', 'pi'])
+
+# 2. Manual Name Binding
+# We extract the attributes and bind them to our LOCAL namespace
+sqrt = _temp_math.sqrt
+pi = _temp_math.pi
+
+# 3. Clean up
+del _temp_math
+# Note: 'math' stays in sys.modules, but is NOT in our local scope!
+```
+
+_Aliasing_ is also a rebinding of object returned by `__import__`:
+
+```python
+# What we see:
+import pandas as pd
+
+# What is does:
+_temp_pd = __import__('pandas')
+pd = _temp_pd
+del _temp_pd
+```
+
+### Import features
+
+#### Cyclic imports issue
+
+When >=2 modules depend on each other.
+Often results in `AttributeError` or `ImportError: partially initialized module`.
+
+- Module A starts, hits the import for B.
+- B starts, hits the import for A.
+- A is still initializing, so B cannot find objects it needs.
+
+How to avoid/fix:
+
+- **Refactor**: Move shared logic to a third Module C.
+- _Deferred Imports_: Move `import` statement inside a function, so it only runs when the function is called (Call Time) rather than at the top of the file (Load Time).
+
+#### `__all__`
+
+A list of strings in a module's `__init__.py` or `.py` file that defines exactly what is exported when a user performs a wildcard import.
+
+```python
+# module.py
+__all__ = ['public_func', 'PublicClass']
+```
+
+#### Re-importing a Module
+
+If you import a module twice, nothing happens the second time except a name-binding update; the code is not re-run. Python sees the module in `sys.modules` and simply returns the existing reference.
+
+If you have modified a module's source code and need to refresh it without restarting the Python interpreter, use `importlib.reload(module)`. This forces the module to re-execute.
+
+<PythonExecution mode="EXAMPLE"
+  task="Inspect import bindings and the module cache"
+  description="This self-contained example demonstrates standard, from, aliased, and repeated imports."
+  code={importsExample}
+/>
+
+## Python Packages
+
+**Package** -> directory containing an `__init__.py` file.
+
+- Behaves like a module. Allows for a hierarchical structuring of the module namespace using "dot notation" `EX: import package.subpackage.module`
+- Any module with a `__path__` attribute is a package, i.e. knows its location.
+
+_NB!_ Relative imports use leading dots to indicate the current and parent packages. They _only work within a package structure_ (fail if the module is run as a standalone script).
+
+### Variants
+
+_Namespace Packages_ (PEP 420, for Python 3.3) -> allow a single package to be split across multiple file-system locations (portions).
+
+- Do not require an initialization file.
+- Useful for large libraries where different components are installed separately.
+
+_Executable Packages_ -> can be run as a script using `-m` flag.
+Require `__main__.py` file inside a package.
+
+```bash
+python -m my_package
+```
+
+This executes `__main__.py` and sets its `__name__` to `"__main__"`.
+
+### `__init__.py`
+
+Executed automatically the **first time** the package (or any module inside it) is imported _once_ and cached in `sys.modules`, the same way as modules work.
+
+Historically, this file was required to tell Python that a directory should be treated as a package.
+
+Use cases:
+
+- Executes setup code. `EX: configuring logging for the entire package.`
+- Importing objects from submodules into the package level so users can write `from pkg import func` instead of `from pkg.submodule.utils import func`.
+- Using `__all__` to define which submodules/objects are exported.
+
+## Python Dependencies and Environment Management
+
+As projects grow, building every utility from scratch becomes impossible. Teams often share internal libraries to maintain consistency across different microservices or projects.
+
+_Dependencies_ - external code `libraries, packages, modules` that a project requires to function correctly, accelerating development and reducing code duplication.
+
+### Recommendations
+
+Use **Lock Files** to ensure every developer and production server uses the exact same version of every dependency.
+
+- Explicitly define versions `requests~=2.31.0` to prevent "breaking changes" from automatic updates.
+- Use _virtual environments_ to prevent conflicts between different projects on the same machine. Creates an isolated directory containing a specific Python binary and its own set of installed packages.
+
+### Common Errors
+
+When Package A requires `Library X v1.0`, but Package B requires `Library X v2.0`. Python's default environment cannot have both simultaneously - _Version Conflicts_.
+
+Missing Dependencies ?> `ImportError / ModuleNotFoundError` when the environment lacks a required package.
+
+Some libraries use features available only in newer Python versions -> _Python version incompatibility_

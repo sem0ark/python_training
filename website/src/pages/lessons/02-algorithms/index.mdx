@@ -1,0 +1,422 @@
+---
+layout: ../../../layouts/LectureLayout.astro
+title: Overview of Algorithms
+---
+
+import PythonExecution from "../../../components/PythonExecution.astro";
+import duplicates from "./examples/duplicates.py?raw";
+import duplicatesBenchmark from "./examples/duplicates_benchmark.py?raw";
+import fibonacci from "./examples/fibonacci.py?raw";
+import fibonacciBenchmark from "./examples/fibonacci_benchmark.py?raw";
+import lookup from "./examples/lookup.py?raw";
+import lookupBenchmark from "./examples/lookup_benchmark.py?raw";
+import matrix from "./examples/matrix.py?raw";
+import matrixBenchmark from "./examples/matrix_benchmark.py?raw";
+import membership from "./examples/membership.py?raw";
+import membershipBenchmark from "./examples/membership_benchmark.py?raw";
+import permutations from "./examples/permutations.py?raw";
+import permutationsBenchmark from "./examples/permutations_benchmark.py?raw";
+import prime from "./examples/prime.py?raw";
+import primeBenchmark from "./examples/prime_benchmark.py?raw";
+import search from "./examples/search.py?raw";
+import searchBenchmark from "./examples/search_benchmark.py?raw";
+import sorting from "./examples/sorting.py?raw";
+import sortingBenchmark from "./examples/sorting_benchmark.py?raw";
+import structures from "./examples/structures.py?raw";
+
+# 02: Overview of algorithms
+
+In case of more in-depth reading materials, check out [Competitive Programming Cookbook by Antti Laaksonen](https://cses.fi/book/book.pdf) and [CSES Problem Set](https://cses.fi/problemset/), which this book uses as a base.
+
+## Theory
+
+### Complexity definition
+
+_Big O_ ($O$) -> shows the main (dominant) term of the algorithm complexity, upper border.
+
+$$O(g(n)) = f(n) \implies (\exists c, n_0 \in \mathbb{R})(\forall n > n_0)(cg(n) \geq f(n))$$
+-> $g(n)$ is an upper bound of $f(n)$
+
+1. $O(cf(n)) = O(f(n))$
+2. $O(f(n)) < O(h(n)) \implies O(f(n) + h(n)) = O(h(n))$
+3. $O(f(n)h(n)) = O(f(n)) \cdot O(h(n))$
+
+_Big Omega_ ($\Omega$) -> lower bound of the function.
+$$\Omega(g(n)) = f(n) \implies (\exists c, n_0 \in \mathbb{R})(\forall n > n_0)(cg(n) \leq f(n))$$
+
+_Big Theta_ ($\Theta$) -> approximation of a function
+$$\Theta(g(n)) = f(n) \implies (\exists c_1, c_2, n_0 \in \mathbb{R})(\forall n > n_0)(c_1g(n) \leq f(n) \leq c_2g(n))$$
+
+#### Complexity classes
+
+The following list contains common time complexities of algorithms:
+
+| Time          | Description                                                   | Example                      |
+| ------------- | ------------------------------------------------------------- | ---------------------------- |
+| $O(1)$        | Does not depend on the input size.                            | Direct formula               |
+| $O(\log n)$   | Often halves the input size at each step                      | Binary search                |
+| $O(\sqrt{n})$ | Slower than $O(\log n)$ but faster than $O(n)$                | Check if number if prime     |
+| $O(n)$        | Goes through input N times                                    | min/max of an array          |
+| $O(n \log n)$ | Algorithm sorts the input or every op. takes $O(\log n)$ time | qsort / merge sort           |
+| $O(n^2)$      | Often contains 2 nested loops                                 | Bubble sort                  |
+| $O(n^3)$      | Often contains 3 nested loops                                 | Floid's algorithm for graphs |
+| $O(2^n)$      | Iterates through all subsets of elements                      | Recursive Fibonacchi         |
+| $O(n!)$       | Iterates through all permutations of elements                 | Show all permutations        |
+
+An algorithms is _polynomial_ if its time complexity is at most $O(n^k)$ where $k$ is constant. If $k$ is rather small, then we consider algorithm as efficient.
+
+_NP-hard problem_ -> problem doesn't have polynomial solution.
+
+#### _Estimating efficiency_
+
+In reality, it is not required to compute "precise" complexity, just use it as a reference of how much input some piece of code can handle without having to run for minutes.
+
+| Input Size    | Required time complexity |
+| ------------- | ------------------------ |
+| $n \leq 10$   | $O(n!)$                  |
+| $n \leq 20$   | $O(2^n)$                 |
+| $n \leq 500$  | $O(n^3)$                 |
+| $n \leq 5000$ | $O(n^2)$                 |
+| $n \leq 10^6$ | $O(n\log n)$ or $O(n)$   |
+| $\text{Huge}$ | $O(1)$ or $O(\log n)$    |
+
+_NB!_ Time complexity is only an estimate, we still should consider the constant factors.
+
+## Common data structures
+
+### Daily use
+
+#### Array/list `list`
+
+-> ordered collection of items that allows duplicates. It's a fundamental data structure in Python.
+
+- Internally implemented as a **dynamic array**.
+- Items are stored in contiguous blocks of memory, allowing for fast random access, but resizing the array (e.g., appending to or removing from the middle) may require copying the entire array.
+
+| Operation            | Time Complexity |
+| -------------------- | --------------- |
+| Access `list[index]` | $O(1)$          |
+| Append `append`      | $O(1)$\*        |
+| Pop `pop`            | $O(1)$\*        |
+| Insert `insert`      | $O(n)$          |
+| Delete (arbitrary)   | $O(n)$          |
+
+Appending to a list is $O(1)$ on average, but resizing the array (when capacity is exceeded) can cause an $O(n)$ operation.
+
+Use Cases:
+
+- Storing ordered collections of data.
+- When random access to elements is required.
+- Used as a stack with `append` and `pop`.
+
+#### `set`
+
+A `set` is an unordered collection of unique elements. It is part of Python's built-in data structures and is often used for membership testing and removing duplicates.
+
+- Internally implemented as a **hash table** where elements are stored as keys with no associated value.
+- Since it uses a hash table, operations such as adding, removing, and searching for elements are very efficient.
+
+| Operation               | Time Complexity |
+| ----------------------- | --------------- |
+| Add (`add`)             | $O(1)$          |
+| Remove (`remove`)       | $O(1)$          |
+| Membership Check (`in`) | $O(1)$          |
+
+Use Cases:
+
+- Removing duplicates.
+- Checking membership in a collection efficiently.
+- Set operations like `union, intersection, difference, symmetric difference`.
+
+#### Hashmap/Hashtable `dict`
+
+-> maps keys to values using a hashing function.
+_Hash function_ computes an index for each key, which determines the location of the corresponding value in the underlying array.
+
+| Operation                  | Best Case |
+| -------------------------- | --------- |
+| Access `dict[key]`         | $O(1)$    |
+| Insert `dict[key] = value` | $O(1)$    |
+| Delete `del dict[key]`     | $O(1)$    |
+
+In the average case, these operations are $O(1)$, but in the worst case (e.g., when all keys hash to the same index), they degrade to $O(n)$.
+
+_Collisions_ (when two keys hash to the same index) are resolved using methods like chaining (linked lists) or open addressing (probing).
+
+Use Cases:
+
+- Fast lookups `caching, symbol tables`
+- Associating keys with values `JSON-like data structures, configuration data`
+
+<PythonExecution
+  mode="EXAMPLE"
+  task="Use list, set, and dictionary operations"
+  description="Observe the common data structures and their basic results."
+  code={structures}
+/>
+
+### May need for specific scenarios
+
+#### Graph -> want to represent relationships
+
+-> collection of nodes (vertices) connected by edges used to model relationships between entities.
+
+Main ways to represent:
+_Adjacency Matrix_ - 2D array where `matrix[i][j]` indicates the presence of an edge between nodes `i` and `j` + maybe some metadata.
+
+- $O(V^2)$ space complexity, $V$ is the number of vertices.
+- For dense graphs where most nodes are connected.
+
+_Adjacency List_ - list of lists/`dict`s, where `list[i]` contains the neighbors of node `i`.
+
+- $O(V + E)$ space complexity, $E$ is the number of edges.
+- For sparse graphs where most nodes are not connected.
+
+#### Tree -> want to represent a hierarchy
+
+-> hierarchical data structure consisting of nodes, where each node has a parent node and zero or more child nodes. It is a nonlinear data structure.
+
+- Root node: The topmost node.
+- Internal nodes: Nodes with children.
+- Leaf nodes: Nodes without children.
+
+Basically, it is a subset of a graph and may be implemented manually in case the domain semantics require it, often implemented with pointers from child to parent in case of OOP approach or just a list mapping child with index `i` to parent with index `list[i]`.
+
+#### Min/Max-Heap -> want to have dynamic selection of max/min
+
+_Heap_ -> specialized binary tree-based data structure:
+
+- _Min-Heap_ - value of root node $\leq$ values of its children.
+  The smallest element is always at the root.
+- _Max-Heap_ - value of root node >= values of its children.
+  The largest element is always at the root.
+
+#### Set-Union -> want to have a lot of joins
+
+-> https://en.wikipedia.org/wiki/Disjoint-set_data_structure
+
+#### ... Search Trees
+
+_Binary Tree_ -> each node has at most two children: left and right.
+
+- Binary Search Tree (BST): Left child $<$ parent $<$ right child.
+- Balanced Trees: AVL trees, Red-Black trees.
+
+**NB!** When it comes to fast lookups for a ~small number of elements, just use a hashtable otherwise consider features of your database.
+
+| Operation | Time Complexity |
+| --------- | --------------- |
+| Search    | $O(\log n)$\*   |
+| Insert    | $O(\log n)$\*   |
+| Delete    | $O(\log n)$\*   |
+
+\* not really correct, depends on the distribution of nodes in a tree.
+
+_R-Tree, Quad-Tree, Cube-Tree, etc._ for `geospatial, range` data indexing. Use specialized libraries.
+
+## Example problems
+
+The examples below turn the complexity classes into measurable problems. Each problem is kept separate unless it directly compares multiple implementations of the same task. Results depend on the browser and hardware, but the growth patterns remain visible. Slow implementations intentionally time out as the input grows; stop a benchmark if the range is too large.
+
+### Constant-time access: $O(1)$
+
+Indexed access does not grow with the size of the list.
+
+<PythonExecution
+  task="Constant-time list access"
+  description="Read the middle item from lists of increasing size."
+  code={lookup}
+  benchmark={{
+    startN: 100,
+    step: 10000,
+    maxN: 1000000,
+    generator: lookupBenchmark,
+  }}
+/>
+
+### Prime checking: $O(\sqrt{n})$
+
+Checking divisors only up to the square root is sufficient because a larger factor must have a smaller matching factor.
+
+<PythonExecution
+  storageKey="prime-square-root-v2"
+  task="Square-root prime checking"
+  description="Check whether increasingly large candidates are prime using a square-root bound."
+  code={prime}
+  benchmark={{
+    startN: 100,
+    step: 1000,
+    maxN: 100000,
+    generator: primeBenchmark,
+  }}
+/>
+
+### Membership testing: $O(n)$ vs. average $O(1)$
+
+List membership scans every item in the worst case, while set membership uses a hash table.
+
+<PythonExecution
+  mode="TASK"
+  task="List membership vs. set membership"
+  description="Search for a missing value to compare linear scanning with average constant-time lookup."
+  code={membership}
+  benchmark={{
+    startN: 100,
+    step: 10000,
+    maxN: 1000000,
+    generator: membershipBenchmark,
+  }}
+/>
+
+### Binary search: $O(\log n)$ vs. $O(n)$
+
+Binary search halves the remaining search range, while a linear search may inspect every item.
+
+<PythonExecution
+  mode="TASK"
+  task="Binary search"
+  description="Compare binary search with a linear scan on the same sorted inputs."
+  code={search}
+  benchmark={{
+    startN: 100,
+    step: 1000,
+    maxN: 500000,
+    generator: searchBenchmark,
+  }}
+/>
+
+### Duplicate detection: $O(n^2)$ vs. $O(n)$
+
+Checking every pair is quadratic. Tracking values in a set finds duplicates in one linear pass on average.
+
+<PythonExecution
+  mode="TASK"
+  task="Nested duplicate search vs. set tracking"
+  description="Compare pairwise checking with one pass through a hash set."
+  code={duplicates}
+  benchmark={{
+    startN: 100,
+    step: 1000,
+    maxN: 10000,
+    generator: duplicatesBenchmark,
+  }}
+/>
+
+### Sorting: $O(n^2)$ vs. $O(n \log n)$
+
+Bubble sort performs quadratic work, while quicksort is $O(n \log n)$ on average and Python's built-in `sorted` uses Timsort.
+
+<PythonExecution
+  mode="TASK"
+  task="Bubble sort, quicksort, and built-in sorting"
+  description="Compare a quadratic algorithm with average n log n quicksort and Python's optimized Timsort."
+  code={sorting}
+  cases={[
+    {
+      inputs: [[5, 1, 4, 2, 8]],
+      expected: {
+        task_bubble_sort: [1, 2, 4, 5, 8],
+        task_builtin_sort: [1, 2, 4, 5, 8],
+        task_quick_sort: [1, 2, 4, 5, 8],
+      },
+    },
+    {
+      inputs: [[3, -1, 3, 0, -5]],
+      expected: {
+        task_bubble_sort: [-5, -1, 0, 3, 3],
+        task_builtin_sort: [-5, -1, 0, 3, 3],
+        task_quick_sort: [-5, -1, 0, 3, 3],
+      },
+    },
+    {
+      inputs: [[]],
+      expected: {
+        task_bubble_sort: [],
+        task_builtin_sort: [],
+        task_quick_sort: [],
+      },
+    },
+  ]}
+  benchmark={{
+    startN: 100,
+    step: 500,
+    maxN: 5000,
+    generator: sortingBenchmark,
+  }}
+/>
+
+### Matrix multiplication: $O(n^3)$ vs. approximately $O(n^{2.81})$
+
+Matrix multiplication with three nested loops performs cubic work. Strassen's divide-and-conquer algorithm reduces the number of recursive multiplications and has an approximate complexity of $O(n^{2.81})$.
+
+<PythonExecution
+  task="Naive matrix multiplication"
+  description="Compare standard, cache-friendly, and Strassen matrix multiplication."
+  code={matrix}
+  cases={[
+    {
+      inputs: [
+        [
+          [1, 2],
+          [3, 4],
+        ],
+        [
+          [5, 6],
+          [7, 8],
+        ],
+      ],
+      expected: {
+        task_naive_matrix_multiply: [
+          [19, 22],
+          [43, 50],
+        ],
+        task_transposed_matrix_multiply: [
+          [19, 22],
+          [43, 50],
+        ],
+        task_strassen_multiply: [
+          [19, 22],
+          [43, 50],
+        ],
+      },
+    },
+  ]}
+  benchmark={{ startN: 5, step: 5, maxN: 40, generator: matrixBenchmark }}
+/>
+
+### Fibonacci: $O(2^n)$ vs. $O(n)$
+
+Naive recursive Fibonacci grows exponentially, while the iterative version is linear.
+
+<PythonExecution
+  mode="TASK"
+  task="Recursive Fibonacci vs. iteration"
+  description="The recursive implementation becomes unusable while the loop remains fast."
+  code={fibonacci}
+  benchmark={{ startN: 5, step: 2, maxN: 35, generator: fibonacciBenchmark }}
+/>
+
+### Permutations: $O(n!)$
+
+Generating every permutation requires factorial work because there are $n!$ possible results.
+
+<PythonExecution
+  task="Generate permutations"
+  description="Measure how quickly constructing every permutation becomes impractical."
+  code={permutations}
+  benchmark={{ startN: 3, step: 1, maxN: 9, generator: permutationsBenchmark }}
+/>
+
+## Only bother if you actually need it
+
+Often just computing something directly is enough, in case there is no glaring complexity over O(n), it is usually does not require optimization.
+
+If you really need to optimize something, always consider isolating and profiling the piece of code to be optimized to understand _what actually causes a regression_.
+
+Code profilers can help there:
+
+- [StackOverflow](https://stackoverflow.com/questions/582336/how-do-i-profile-a-python-script)
+- [Built-in cProfile](https://docs.python.org/3/library/profile.html#module-cProfile) - quite annoying and not very pleasant to use, but can help.
+- I have used [viztracer](https://github.com/gaogaotiantian/viztracer) multiple times, but it requires to fiddling with code isolation to catch the issue as context window is rather small.
+
+You, basically, should _never roll your own data structure implementation_, as it often leads to strange bugs or problems with maintenance, just ask LLM or check GitHub if there is already some implemented.

@@ -1,0 +1,252 @@
+---
+layout: ../../../layouts/LectureLayout.astro
+title: Memory Management in Python
+---
+
+import PythonExecution from "../../../components/PythonExecution.astro";
+import Callout from "../../../components/Callout.astro";
+import references from "./examples/references.py?raw";
+import cycles from "./examples/cycles.py?raw";
+import weakrefs from "./examples/weakrefs.py?raw";
+
+# 09: Memory management in Python
+
+- Reference Counter:
+  - What is a reference counter mechanism in Python?
+  - How does it work?
+  - What is a weakref? Weakref module.
+- Python Generational Garbage Collector - Which objects are tracked by GGC? - What is a looping reference? Give a code example - How many generations does GGC have? - What are the thresholds of each GGC generation and what do they signify? - Is it true that when older generation clean up is triggered, all previous generations are cleaned up as well? - How does the cleanup algorithm work (general description of the algorithm)? - `gc` module - How can we control GGC?
+  Python manages memory automatically using two primary mechanisms: **Reference Counting** and the **Generational Garbage Collector (GGC)**.
+
+|                     | Reference Counting                | Generational GC                 |
+| :------------------ | :-------------------------------- | :------------------------------ |
+| **Speed**           | Real-time (immediate)             | Periodic (stops execution)      |
+| **Handles Cycles?** | No                                | Yes                             |
+| **Overhead**        | Low (integer increment/decrement) | High (traversing object graphs) |
+| **Trigger**         | Count drops to 0                  | Threshold reached               |
+
+## Reference Counting
+
+Reference counting is Python's first line of defense. Every object in Python has an internal counter that tracks how many references point to it.
+
+How it works:
+
+1. When an object is created/assigned to a new variable, its reference count increases.
+2. When reference is `deleted with del, goes out of scope, reassigned`, count decreases.
+3. When count reaches zero, Python immediately calls its finalizer - `__del__` - and frees the memory.
+
+```python
+import sys
+a = [1, 2, 3]
+
+print(sys.getrefcount(a))  # Output: 2 (variable 'a' + temporary ref in getrefcount)
+b = a
+print(sys.getrefcount(a))  # Output: 3 (a, b, and getrefcount)
+del b
+print(sys.getrefcount(a))  # Output: 2
+```
+
+<PythonExecution
+  mode="EXAMPLE"
+  task="Inspect reference counts"
+  description="Run the reference-counting example in an isolated Pyodide worker."
+  code={references}
+  />
+
+> [!note] GIL again
+> _In CPython, reference counting is not thread-safe._
+>
+> _Global Interpreter Lock (GIL)_ ensures that only one thread modifies these counts at a time, preventing race conditions where an object might be freed while still in use.
+
+### Circular References
+
+Reference counting fails when >=2 objects reference each other, creating a _Looping Reference_. Even if no external variables point to them, their internal counts remain >0, preventing deallocation.
+
+```python
+class Node:
+    def __init__(self):
+        self.cycle = None
+
+a = Node()
+b = Node()
+
+a.cycle = b
+b.cycle = a
+
+del a
+del b
+# The objects still exist in memory because they point to each other!
+```
+
+<PythonExecution
+  mode="EXAMPLE"
+  task="Collect a reference cycle"
+  description="Create a cycle, remove the external references, and explicitly collect it."
+  code={cycles}
+  />
+
+## Generational Garbage Collector (GGC)
+
+To solve it, Python uses _Generational Garbage Collector_
+
+GGC _does not track simple types_, only container objects that can participate in cycles `(list, dict, tuple, set)` + user-defined classes.
+
+Python categorizes objects into three generations based on how many collection sweeps they have survived:
+
+1. **Generation 0:** Newly created objects.
+2. **Generation 1:** Objects that survived one GGC sweep of Gen 0.
+3. **Generation 2:** Objects that survived sweeps of Gen 1.
+
+### Thresholds and Triggers
+
+You can check thresholds using `gc.get_threshold()`. The default is usually `(2000, 10, 10)`.
+
+- Trigger Gen 0 sweep when `(# allocations - # deallocations) > 2000`
+- After 10 sweeps of Gen 0, Gen 1 sweep is triggered.
+- After 10 sweeps of Gen 1, Gen 2 sweep is triggered.
+
+When a collection is triggered for specific generation, Python automatically collects all younger generations as well.
+
+GGC uses a _"Mark and Sweep" logic specifically for cycles_:
+
+1. It looks at all container objects in a generation.
+2. It calculates # references from another objects within the same tracked group.
+3. If object's `ref-count - # same-group references = 0`
+   1. YES> we have circular reference without external entry point -> marked as "unreachable" and swept away.
+   2. NO> it is being pointed to by something outside this generation. These objects are marked as "reachable".
+      Any objects reachable from those "reachable" objects are also "reachable".
+
+## Avoiding memory overhead
+
+See example of fixing memory leak here: https://tamir.dev/posts/finding-a-memory-leak-in-my-python-code/
+
+### Controlling GGC with `gc` module
+
+While Python handles memory automatically, the `gc` module allows manual intervention.
+
+```python
+import gc
+
+# Manually trigger a full collection
+gc.collect()
+
+# Get current thresholds
+print(gc.get_threshold()) # (2000, 10, 10)
+
+# Change thresholds
+# Increase Gen 0 threshold to 3000 for memory-heavy scripts
+gc.set_threshold(3000, 15, 15)
+
+# Disable GGC
+gc.disable()
+# ... do work ...
+gc.enable()
+```
+
+### Weak References
+
+**Weak Reference** does not increase object's reference count. This allows the object to be garbage collected even if a weak reference still points to it.
+
+Weakrefs are commonly used to implement _cache for large objects_ or attach some metadata to an entity without modifying it.
+
+You want to keep track of the object if it exists, but you don't want the cache itself to keep the object alive if nothing else is using it.
+
+```python
+import weakref
+
+class LargeObject:
+    def __del__(self):
+        print("Object destroyed!")
+
+obj = LargeObject()
+# Create a weak reference
+r = weakref.ref(obj)
+
+print(r())        # Returns the object
+del obj           # Count drops to 0 -> Object destroyed!
+print(r())        # Returns None (object is gone)
+```
+
+<PythonExecution
+  mode="EXAMPLE"
+  task="Use a weak reference"
+  description="Observe that a weak reference does not keep an object alive."
+  code={weakrefs}
+  />
+
+### Debugging memory issues
+
+In Python, memory issues usually manifest in:
+
+- **Memory Leaks** - unreachable cycles/objects held in global state.
+- **Memory Bloat** - keeping more data in RAM than necessary.
+
+Before optimizing, you must identify the bottleneck. If you do encounter a regression, _isolate the code first_. Never guess where a leak is; use a profiler to prove it.
+
+Common Symptoms:
+
+- _`MemoryError` / OOM / 137 exit code_ -> OS kills the process or Python raises `MemoryError`.
+- "Slowing down" - application starts fast but becomes progressively slower over hours/days -> GGC struggles to manage huge object graph.
+- Random "stutters" in execution -> happens when a Gen 2 Garbage Collection is triggered, causing a "stop-the-world" pause.
+
+### Diagnosis Tools
+
+#### `tracemalloc`
+
+-> https://docs.python.org/3/library/tracemalloc.html
+
+`tracemalloc` is a built-in module that tracks where memory was allocated. It is the best starting point for finding "bloat."
+
+```python
+import tracemalloc
+
+tracemalloc.start()
+
+# --- Run your suspect code ---
+do_heavy_work()
+# -----------------------------
+
+snapshot = tracemalloc.take_snapshot()
+top_stats = snapshot.statistics('lineno')
+
+print("[ Top 5 Memory Consumers ]")
+for stat in top_stats[:5]:
+    print(stat)
+```
+
+#### `objgraph`
+
+-> https://objgraph.readthedocs.io/en/stable/
+
+If you know _where_ the memory is but don't know _why_ it's not being deleted, use `objgraph`. It can generate a visual map of what is holding a reference to your object.
+
+```python
+import objgraph
+
+# Find the most common types in memory
+objgraph.show_most_common_types()
+
+# If you suspect a specific object is leaking:
+# This generates a .dot file showing what points to 'my_object'
+objgraph.show_backrefs([my_object], filename='sample-backref.png')
+```
+
+Use `objgraph.show_growth()` between two points in time to see which object counts are increasing.
+
+```
+>>> show_growth()
+wrapper_descriptor       970       +14
+tuple                  12282       +10
+dict                    1922        +7
+...
+```
+
+#### cProfile & VizTracer
+
+**cProfile** -> built-in, provides a list of function calls and time spent. EX: `python -m cProfile -s time my_script.py`
+[Example in official documentation](https://docs.python.org/3/library/profile.html#:~:text=The%20files%20cProfile%20and%20profile%20can%20also%20be%20invoked%20as%20a%20script%20to%20profile%20another%20script.%20For%20example%3A)
+
+**VizTracer** -> provides a timeline view, allows to actually see into the execution process.
+_NB!_ Requires rather small context window or precision, isolate problematic logic before running.
+-> https://github.com/gaogaotiantian/viztracer
+-> https://github.com/gaogaotiantian/vizplugins/blob/master/src/vizplugins/memory_usage.py
