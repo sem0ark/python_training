@@ -1,0 +1,31 @@
+import SwapCliff from "../../../../components/slides/SwapCliff.astro";
+import OomLimit from "../../../../components/slides/OomLimit.astro";
+
+## Level 3: The deep ocean - OS and environment
+
+### Memory pressure: swap and the OOM killer
+
+<div class="sl-split">
+<div>
+
+<SwapCliff />
+
+<ul class="sl-points">
+  <li>Caching trades RAM for CPU time, but RAM is finite.</li>
+  <li>Past physical RAM the OS **swaps** to disk: ~100x latency jump.</li>
+  <li>Latency is not only complexity. Memory decides if the curve holds.</li>
+</ul>
+
+</div>
+<div>
+
+<OomLimit />
+
+<ul class="sl-points">
+  <li>Fine locally with plenty of RAM.</li>
+  <li>In a pod capped at **512MiB**, the kernel kills the process the instant it crosses the cgroup limit.</li>
+  <li>No warning, no graceful degradation.</li>
+</ul>
+
+</div>
+</div>

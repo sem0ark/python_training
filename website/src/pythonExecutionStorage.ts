@@ -5,6 +5,7 @@ export interface StoredSession {
   code?: string;
   tests?: StoredTestResult[];
   benchmark?: { labels: unknown[]; datasets: unknown[] };
+  memoryBenchmark?: { labels: unknown[]; datasets: unknown[] };
 }
 
 function openStorage(): Promise<IDBDatabase> {

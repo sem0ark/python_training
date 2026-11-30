@@ -1,0 +1,133 @@
+---
+interface Props {
+  kind: "O" | "Omega" | "Theta";
+}
+const { kind } = Astro.props;
+const W = 300;
+const H = 220;
+const left = 24;
+const right = 10;
+const top = 10;
+const bottom = 22;
+const xMax = 12;
+const yMax = 150;
+const px = (x: number) => left + (x / xMax) * (W - left - right);
+const py = (y: number) => H - bottom - (y / yMax) * (H - top - bottom);
+const f = (x: number) => 0.5 * x * x + 3 * x + 4;
+const upper = (x: number) => x * x;
+const lower = (x: number) => 0.5 * x * x;
+const n0 = 3 + Math.sqrt(17);
+const line = (fn: (x: number) => number, from = 0) => {
+  const pts: string[] = [];
+  for (let x = from; x <= xMax + 0.001; x += 0.25)
+    pts.push(`${px(x).toFixed(1)},${py(Math.min(fn(x), yMax)).toFixed(1)}`);
+  return pts;
+};
+const area = (
+  top_: (x: number) => number,
+  bottom_: (x: number) => number,
+  from: number,
+) => {
+  const a = line(top_, from);
+  const b = line(bottom_, from).reverse();
+  return `M${[...a, ...b].join(" L")}Z`;
+};
+const config = {
+  O: {
+    cls: "c5",
+    start: n0,
+    fill: area(upper, f, n0),
+    curves: [
+      {
+        cls: "c5",
+        d: `M${line(upper).join(" L")}`,
+        label: "c·g(n)",
+        x: 9.4,
+        y: 130,
+      },
+    ],
+  },
+  Omega: {
+    cls: "c2",
+    start: 0,
+    fill: area(f, lower, 0),
+    curves: [
+      {
+        cls: "c2",
+        d: `M${line(lower).join(" L")}`,
+        label: "c·g(n)",
+        x: 8.6,
+        y: 18,
+      },
+    ],
+  },
+  Theta: {
+    cls: "c4",
+    start: n0,
+    fill: area(upper, lower, n0),
+    curves: [
+      {
+        cls: "c4",
+        d: `M${line(upper).join(" L")}`,
+        label: "c₂·g(n)",
+        x: 8.6,
+        y: 140,
+      },
+      {
+        cls: "c4",
+        d: `M${line(lower).join(" L")}`,
+        label: "c₁·g(n)",
+        x: 8.6,
+        y: 18,
+      },
+    ],
+  },
+}[kind];
+---
+
+<figure class="sl-figure">
+  <svg
+    viewBox={`0 0 ${W} ${H}`}
+    role="img"
+    aria-label={`Region of ${kind} bound`}
+  >
+    <line
+      class="svg-axis"
+      x1={left}
+      y1={H - bottom}
+      x2={W - right}
+      y2={H - bottom}></line>
+    <line class="svg-axis" x1={left} y1={top} x2={left} y2={H - bottom}></line>
+    {
+      config.start > 0 && (
+        <line
+          class="svg-guide"
+          x1={px(config.start)}
+          y1={top}
+          x2={px(config.start)}
+          y2={H - bottom}
+        />
+      )
+    }
+    {
+      config.start > 0 && (
+        <text
+          class="svg-label"
+          x={px(config.start)}
+          y={H - 6}
+          text-anchor="middle"
+        >
+          n₀
+        </text>
+      )
+    }
+    <path class={`svg-fill ${config.cls}`} d={config.fill}></path>
+    {
+      config.curves.map((curve) => (
+        <path class={`svg-curve ${curve.cls}`} d={curve.d} />
+      ))
+    }
+    <path class="svg-curve c3" d={`M${line(f).join(" L")}`}></path>
+    <text class="svg-note c3" x={px(1)} y={py(f(1)) - 36}>f(n)</text>
+  </svg>
+</figure>

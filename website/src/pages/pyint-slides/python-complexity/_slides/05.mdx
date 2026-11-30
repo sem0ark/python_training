@@ -1,0 +1,33 @@
+### Simplification rules
+
+<div class="sl-grid">
+<div class="sl-panel">
+
+**Drop constants**
+
+$O(cf(n)) = O(f(n))$
+
+</div>
+<div class="sl-panel">
+
+**Keep the dominant term**
+
+$O(f(n)) < O(h(n))$
+
+$\implies O(f(n) + h(n)) = O(h(n))$
+
+</div>
+<div class="sl-panel">
+
+**Multiply nested work**
+
+$O(f(n)h(n)) = O(f(n)) \cdot O(h(n))$
+
+</div>
+</div>
+
+<ul class="sl-points">
+  <li>**Polynomial**: at most $O(n^k)$ for constant $k$ - small $k$ is efficient.</li>
+  <li>**NP-hard**: no known polynomial-time solution.</li>
+  <li>~20 fixed steps is $O(1)$, never $O(20)$: Big O describes _growth_.</li>
+</ul>

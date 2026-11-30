@@ -14,6 +14,8 @@ import matrix from "./examples/matrix.py?raw";
 import matrixBenchmark from "./examples/matrix_benchmark.py?raw";
 import membership from "./examples/membership.py?raw";
 import membershipBenchmark from "./examples/membership_benchmark.py?raw";
+import objectCreation from "./examples/object_creation.py?raw";
+import objectCreationBenchmark from "./examples/object_creation_benchmark.py?raw";
 import permutations from "./examples/permutations.py?raw";
 import permutationsBenchmark from "./examples/permutations_benchmark.py?raw";
 import prime from "./examples/prime.py?raw";
@@ -22,6 +24,8 @@ import search from "./examples/search.py?raw";
 import searchBenchmark from "./examples/search_benchmark.py?raw";
 import sorting from "./examples/sorting.py?raw";
 import sortingBenchmark from "./examples/sorting_benchmark.py?raw";
+import stringBuilding from "./examples/string_building.py?raw";
+import stringBuildingBenchmark from "./examples/string_building_benchmark.py?raw";
 import structures from "./examples/structures.py?raw";
 
 # 02: Overview of algorithms
@@ -81,6 +85,50 @@ In reality, it is not required to compute "precise" complexity, just use it as a
 | $\text{Huge}$ | $O(1)$ or $O(\log n)$    |
 
 _NB!_ Time complexity is only an estimate, we still should consider the constant factors.
+
+## Python-specific caveats
+
+The algorithmic complexity of Python code is only part of the performance story. Python values are objects, and language features such as list allocation and immutable strings can add substantial time and memory costs.
+
+### The cost of object creation
+
+In Python, integers are objects. `range` produces values lazily, so `sum(range(n))` can consume the sequence without first retaining a million-element list. The list comprehension in `sum([i for i in range(n)])` allocates the list and its references before `sum` starts consuming it.
+
+The two expressions have the same asymptotic time complexity, $O(n)$, but the list version has an additional $O(n)$ space cost. This is a practical example of why space complexity matters in Python: prefer an iterator when the values do not need to be retained.
+
+<PythonExecution
+  mode="EXAMPLE"
+  task="Lazy range vs. materialized list"
+  description="Compare summing a lazy range with summing a list comprehension. The chart measures execution time; the list version also retains O(n) references while it is being summed."
+  code={objectCreation}
+  benchmark={{
+    startN: 10000,
+    step: 100000,
+    maxN: 1000000,
+    generator: objectCreationBenchmark,
+  }}
+  storageKey="python-object-creation-v1"
+/>
+
+### Strings are immutable
+
+Strings cannot be changed in place. Each `+=` operation creates a new string and copies the existing contents, which can make repeated concatenation in a loop an $O(n^2)$ operation. `"".join(chars)` builds the result in one pass and is $O(n)$.
+
+This pattern is a common performance regression in backend code. Use `join` when assembling a string from many pieces.
+
+<PythonExecution
+  mode="EXAMPLE"
+  task="String concatenation vs. join"
+  description="Compare repeated immutable-string concatenation with the linear-time join operation."
+  code={stringBuilding}
+  benchmark={{
+    startN: 1000,
+    step: 10000,
+    maxN: 100000,
+    generator: stringBuildingBenchmark,
+  }}
+  storageKey="python-string-building-v1"
+/>
 
 ## Common data structures
 
@@ -147,13 +195,6 @@ Use Cases:
 
 - Fast lookups `caching, symbol tables`
 - Associating keys with values `JSON-like data structures, configuration data`
-
-<PythonExecution
-  mode="EXAMPLE"
-  task="Use list, set, and dictionary operations"
-  description="Observe the common data structures and their basic results."
-  code={structures}
-/>
 
 ### May need for specific scenarios
 

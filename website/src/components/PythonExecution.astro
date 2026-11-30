@@ -1,5 +1,9 @@
 ---
-import type { PythonBenchmarkConfig, PythonExecutionMode } from "../types";
+import type {
+  BenchmarkView,
+  PythonBenchmarkConfig,
+  PythonExecutionMode,
+} from "../types";
 import { Code } from "astro:components";
 
 interface Props {
@@ -10,6 +14,8 @@ interface Props {
   mode?: PythonExecutionMode;
   benchmark?: PythonBenchmarkConfig;
   storageKey?: string;
+  layout?: "stacked" | "side";
+  defaultView?: BenchmarkView;
 }
 
 const {
@@ -20,143 +26,196 @@ const {
   mode = "TASK",
   benchmark,
   storageKey,
+  layout = "stacked",
+  defaultView = "time",
 } = Astro.props;
+const side = layout === "side";
+const benchmarkOnly =
+  Boolean(benchmark) && mode !== "EXAMPLE" && cases.length === 0;
 const config = JSON.stringify({
   code,
   storageKey: storageKey ?? `${mode}:${task}`,
   cases,
   mode,
   benchmark,
+  defaultView,
 });
 ---
 
 <section
-  class="not-prose overflow-hidden rounded-lg border-2 border-neutral-300 bg-white"
+  class:list={[
+    "not-prose mt-6 overflow-hidden rounded-lg border-2 border-neutral-300 bg-white",
+    side &&
+      "lg:grid lg:grid-cols-2 [&_button]:px-2 [&_button]:text-xs [&_input]:w-16 [&_input]:px-1.5 [&_label]:gap-1",
+  ]}
   data-python-execution
   data-config={config}
 >
-  <div class="border-b-2 border-neutral-200 px-4 py-4">
-    <p class="text-sm font-bold text-blue-500">
-      {mode === "EXAMPLE" ? "Python example" : "Python task"}
-    </p>
-    <h2 class="mt-1 text-xl font-bold text-neutral-800">{task}</h2>
-    <p class="mt-2 text-sm text-neutral-600">{description}</p>
-  </div>
-  <div
-    class="max-h-96 overflow-auto border-b-2 border-neutral-200 bg-neutral-50 [&>pre]:m-0 [&>pre]:rounded-none [&>pre]:px-4 [&>pre]:py-3 [&>pre]:text-[14px]"
-  >
-    <Code code={code} lang="python" theme="github-light" data-code />
-  </div>
-  <div class="flex flex-wrap items-center gap-3 px-4 py-3">
-    <div class="flex flex-wrap items-center gap-2">
-      <button
-        data-copy-original
-        class="rounded-md border-2 border-neutral-200 bg-neutral-100 px-3 py-1 text-sm font-bold text-blue-500 hover:border-blue-500"
-        >Copy original</button
-      >
-      <button
-        data-restore-original
-        class="hidden rounded-md border-2 border-neutral-200 bg-neutral-100 px-3 py-1 text-sm font-bold text-blue-500 hover:border-blue-500"
-        >Restore original</button
-      >
-      <button
-        data-copy-code
-        class="rounded-md border-2 border-neutral-200 bg-neutral-100 px-3 py-1 text-sm font-bold text-blue-500 hover:border-blue-500"
-        >Copy code</button
-      >
-      <button
-        data-paste-code
-        class="rounded-md border-2 border-neutral-500 px-3 py-1 text-sm font-bold text-blue-500 hover:border-blue-500"
-        >Paste from clipboard</button
-      >
-      <button
-        data-clear-data
-        class="hidden rounded-md border-2 border-red-200 bg-red-50 px-3 py-1 text-sm font-bold text-red-600 hover:border-red-500"
-        >Clear saved data</button
+  <div class="min-w-0">
+    <div class="border-b-2 border-neutral-200 px-4 py-4">
+      <p class="text-sm font-bold text-blue-500">
+        {mode === "EXAMPLE" ? "Python example" : "Python task"}
+      </p>
+      <h2 class="mt-1 text-xl font-bold text-neutral-800">{task}</h2>
+      <p class="mt-2 text-sm text-neutral-600">{description}</p>
+    </div>
+    <div
+      class="max-h-96 overflow-auto border-b-2 border-neutral-200 bg-neutral-50 [&>pre]:m-0 [&>pre]:rounded-none [&>pre]:px-4 [&>pre]:py-3 [&>pre]:text-[14px]"
+    >
+      <Code code={code} lang="python" theme="github-light" data-code />
+    </div>
+    <div
+      class:list={[
+        "flex flex-wrap items-center gap-3 px-4 py-3",
+        side && "gap-2 px-3",
+      ]}
+    >
+      <div class="flex flex-wrap items-center gap-2">
+        <button
+          data-copy-original
+          class="rounded-md border-2 border-neutral-200 bg-neutral-100 px-3 py-1 text-sm font-bold text-blue-500 hover:border-blue-500"
+          >Copy original</button
+        >
+        <button
+          data-restore-original
+          class="hidden rounded-md border-2 border-neutral-200 bg-neutral-100 px-3 py-1 text-sm font-bold text-blue-500 hover:border-blue-500"
+          >Restore original</button
+        >
+        <button
+          data-copy-code
+          class="rounded-md border-2 border-neutral-200 bg-neutral-100 px-3 py-1 text-sm font-bold text-blue-500 hover:border-blue-500"
+          >Copy code</button
+        >
+        <button
+          data-paste-code
+          class="rounded-md border-2 border-neutral-500 px-3 py-1 text-sm font-bold text-blue-500 hover:border-blue-500"
+          >Paste from clipboard</button
+        >
+        <button
+          data-clear-data
+          class="hidden rounded-md border-2 border-red-200 bg-red-50 px-3 py-1 text-sm font-bold text-red-600 hover:border-red-500"
+          >Clear saved data</button
+        >
+      </div>
+      {
+        (mode === "EXAMPLE" || cases.length > 0) && (
+          <div class="flex items-center">
+            <button
+              data-run-tests
+              class="rounded-md border-2 border-neutral-500 px-3 py-1 text-sm font-bold text-blue-500 hover:border-blue-500"
+            >
+              {mode === "EXAMPLE" ? "Run example" : "Run tests"}
+            </button>
+          </div>
+        )
+      }
+      {
+        benchmark && (
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="grid grid-cols-[auto_1fr] items-center gap-2 text-xs text-neutral-600">
+              minN
+              <input
+                data-benchmark-min
+                type="number"
+                value={benchmark.startN ?? 1}
+                class="w-20 rounded-md border-2 border-neutral-200 px-2 py-1"
+              />
+            </label>
+            <label class="grid grid-cols-[auto_1fr] items-center gap-2 text-xs text-neutral-600">
+              maxN
+              <input
+                data-benchmark-max
+                type="number"
+                value={benchmark.maxN}
+                class="w-20 rounded-md border-2 border-neutral-200 px-2 py-1"
+              />
+            </label>
+            <label class="grid grid-cols-[auto_1fr] items-center gap-2 text-xs text-neutral-600">
+              stepN
+              <input
+                data-benchmark-step
+                type="number"
+                value={benchmark.step ?? 1}
+                class="w-20 rounded-md border-2 border-neutral-200 px-2 py-1"
+              />
+            </label>
+            <div
+              role="group"
+              aria-label="Benchmark view"
+              class:list={[
+                "flex divide-x-2 divide-neutral-500 overflow-hidden rounded-md border-2 border-neutral-500 text-sm font-bold",
+              ]}
+            >
+              <button
+                type="button"
+                data-benchmark-view="time"
+                class="px-3 py-1 text-blue-500 hover:bg-blue-50"
+              >
+                Time
+              </button>
+              <button
+                type="button"
+                data-benchmark-view="memory"
+                class="px-3 py-1 text-blue-500 hover:bg-blue-50"
+              >
+                Memory
+              </button>
+            </div>
+            <button
+              data-run-benchmark
+              class="rounded-md border-2 border-neutral-500 px-3 py-1 text-sm font-bold text-blue-500 hover:border-blue-500"
+            >
+              Run benchmark
+            </button>
+          </div>
+        )
+      }
+      <span
+        data-status
+        class="basis-full text-xs text-neutral-500 lg:flex-1 lg:basis-auto"
+        >Ready</span
       >
     </div>
-    {
-      (mode === "EXAMPLE" || cases.length > 0) && (
-        <div class="flex items-center">
-          <button
-            data-run-tests
-            class="rounded-md border-2 border-neutral-500 px-3 py-1 text-sm font-bold text-blue-500 hover:border-blue-500"
-          >
-            {mode === "EXAMPLE" ? "Run example" : "Run tests"}
-          </button>
-        </div>
-      )
-    }
-    {
-      benchmark && (
-        <div class="flex flex-wrap items-center gap-2">
-          <label class="grid grid-cols-[auto_1fr] items-center gap-2 text-xs text-neutral-600">
-            minN
-            <input
-              data-benchmark-min
-              type="number"
-              value={benchmark.startN ?? 1}
-              class="w-20 rounded-md border-2 border-neutral-200 px-2 py-1"
-            />
-          </label>
-          <label class="grid grid-cols-[auto_1fr] items-center gap-2 text-xs text-neutral-600">
-            maxN
-            <input
-              data-benchmark-max
-              type="number"
-              value={benchmark.maxN}
-              class="w-20 rounded-md border-2 border-neutral-200 px-2 py-1"
-            />
-          </label>
-          <label class="grid grid-cols-[auto_1fr] items-center gap-2 text-xs text-neutral-600">
-            stepN
-            <input
-              data-benchmark-step
-              type="number"
-              value={benchmark.step ?? 1}
-              class="w-20 rounded-md border-2 border-neutral-200 px-2 py-1"
-            />
-          </label>
-          <button
-            data-run-benchmark
-            class="rounded-md border-2 border-neutral-500 px-3 py-1 text-sm font-bold text-blue-500 hover:border-blue-500"
-          >
-            Run benchmark
-          </button>
-        </div>
-      )
-    }
-    <span
-      data-status
-      class="basis-full text-xs text-neutral-500 lg:flex-1 lg:basis-auto"
-      >Ready</span
-    >
   </div>
 
-  {
-    benchmark && (
-      <div
-        data-benchmark-chart
-        class="relative hidden h-112 border-t-2 border-neutral-200 p-4"
-      >
-        <div class="absolute inset-x-4 top-4 bottom-16">
-          <canvas
-            class="absolute inset-0"
-            aria-label="Benchmark execution time chart"
+  <div
+    class:list={[
+      "min-w-0",
+      side &&
+        "lg:flex lg:flex-col lg:justify-center lg:border-l-2 lg:border-neutral-200",
+    ]}
+  >
+    {
+      benchmark && (
+        <div
+          data-benchmark-chart
+          class:list={[
+            "relative hidden h-112 border-t-2 border-neutral-200 p-4",
+            side && "lg:border-t-0",
+          ]}
+        >
+          <div class="absolute inset-x-4 top-4 bottom-16">
+            <canvas
+              class="absolute inset-0"
+              aria-label="Benchmark execution time chart"
+            />
+          </div>
+          <div
+            data-benchmark-legend
+            class="absolute inset-x-4 bottom-4 flex flex-wrap gap-x-4 gap-y-2 text-xs text-neutral-600"
           />
         </div>
-        <div
-          data-benchmark-legend
-          class="absolute inset-x-4 bottom-4 flex flex-wrap gap-x-4 gap-y-2 text-xs text-neutral-600"
-        />
-      </div>
-    )
-  }
-  <div
-    data-results
-    class="max-h-56 space-y-2 overflow-y-auto border-t-2 border-neutral-200 p-4 text-sm text-neutral-600"
-  >
-    <p>Results appear here after execution.</p>
+      )
+    }
+    <div
+      data-results
+      class:list={[
+        "max-h-56 space-y-2 overflow-y-auto border-t-2 border-neutral-200 p-4 text-sm text-neutral-600",
+        side && benchmarkOnly && "lg:hidden",
+      ]}
+    >
+      <p>Results appear here after execution.</p>
+    </div>
   </div>
 </section>
 
@@ -231,10 +290,26 @@ const config = JSON.stringify({
       copyOriginal,
       copyCode,
       pasteCode,
+      viewButtons,
       runButtons,
     } = controller.elements;
     let chart: Chart | undefined;
     const storageKey = config.storageKey ?? config.mode;
+    type View = "time" | "memory";
+    type Series = { labels: unknown[]; datasets: unknown[] };
+    const store: Record<View, Series | undefined> = {
+      time: undefined,
+      memory: undefined,
+    };
+    let view: View = config.defaultView ?? "time";
+    const axisTitle: Record<View, string> = {
+      time: "Time (ms)",
+      memory: "Peak memory (KB)",
+    };
+    const sessionField = {
+      time: "benchmark",
+      memory: "memoryBenchmark",
+    } as const;
     const renderLegend = () => {
       if (!legend || !chart) return;
       legend.innerHTML = chart.data.datasets
@@ -261,12 +336,48 @@ const config = JSON.stringify({
           scales: {
             x: { title: { display: true, text: "Input size (n)" } },
             y: {
-              title: { display: true, text: "Time (ms)" },
+              title: { display: true, text: axisTitle[view] },
             },
           },
         },
       });
     }
+
+    const applyView = () => {
+      viewButtons.forEach((button) => {
+        const active = button.dataset.benchmarkView === view;
+        button.classList.toggle("bg-blue-500", active);
+        button.classList.toggle("text-white", active);
+        button.classList.toggle("text-blue-500", !active);
+      });
+      if (!chart) return;
+      const series = store[view];
+      chart.data.labels = series ? [...series.labels] : [];
+      chart.data.datasets = (series?.datasets ??
+        []) as unknown as typeof chart.data.datasets;
+      const yScale = chart.options.scales?.y as
+        { title?: { text?: string } } | undefined;
+      if (yScale?.title) yScale.title.text = axisTitle[view];
+      const hasData = Boolean(
+        store.time?.datasets.length || store.memory?.datasets.length,
+      );
+      chartContainer?.classList.toggle(
+        "hidden",
+        !hasData && !controller.state.benchmarkRunning,
+      );
+      chart.update();
+      renderLegend();
+    };
+    viewButtons.forEach((button) =>
+      button.addEventListener("click", () => {
+        if (controller.state.benchmarkRunning) return;
+        view = button.dataset.benchmarkView === "memory" ? "memory" : "time";
+        applyView();
+        if (!store[view]?.datasets.length && chart)
+          setStatus(`Run the benchmark to measure ${view}`);
+      }),
+    );
+    applyView();
 
     void loadSession(storageKey)
       .then((session) => {
@@ -279,17 +390,19 @@ const config = JSON.stringify({
         if (session?.tests && results) {
           results.innerHTML = renderTestResults(session.tests);
         }
-        if (session?.benchmark && chart) {
-          const datasets = filterBenchmarkDatasets(
-            session.benchmark.datasets,
-            getBenchmarkEntrypoints(controller.code),
-          );
-          chart.data.labels = session.benchmark.labels;
-          chart.data.datasets =
-            datasets as unknown as typeof chart.data.datasets;
-          chartContainer?.classList.toggle("hidden", datasets.length === 0);
-          chart.update();
-          renderLegend();
+        if (chart) {
+          const entrypoints = getBenchmarkEntrypoints(controller.code);
+          const restore = (saved?: Series): Series | undefined => {
+            const datasets = saved
+              ? filterBenchmarkDatasets(saved.datasets, entrypoints)
+              : [];
+            return saved && datasets.length
+              ? { labels: saved.labels, datasets }
+              : undefined;
+          };
+          store.time = restore(session?.benchmark);
+          store.memory = restore(session?.memoryBenchmark);
+          applyView();
         }
       })
       .catch(() => undefined);
@@ -300,12 +413,9 @@ const config = JSON.stringify({
       if (results) {
         results.innerHTML = "<p>Results appear here after execution.</p>";
       }
-      if (chart) {
-        chart.data.labels = [];
-        chart.data.datasets = [];
-        chart.update();
-        chartContainer?.classList.add("hidden");
-      }
+      store.time = undefined;
+      store.memory = undefined;
+      applyView();
       clearData.classList.add("hidden");
       setStatus("Saved data cleared");
     });
@@ -376,8 +486,11 @@ const config = JSON.stringify({
         setStatus("Running in isolated worker...");
         try {
           if (config.benchmark && isBenchmarkButton) {
-            await clearSession(storageKey);
-            await saveSession(storageKey, { code: controller.code });
+            const runView = view;
+            await saveSession(storageKey, {
+              code: controller.code,
+              [sessionField[runView]]: undefined,
+            });
             const { generator } = config.benchmark;
             const startN = Number(minInput?.value);
             const maxN = Number(maxInput?.value);
@@ -400,6 +513,10 @@ const config = JSON.stringify({
             if (chart) {
               chart.data.labels = [];
               chart.data.datasets = [];
+              store[runView] = {
+                labels: chart.data.labels,
+                datasets: chart.data.datasets,
+              };
               chart.update();
             }
             const measurementCount = Math.floor((maxN - startN) / step) + 1;
@@ -452,6 +569,7 @@ const config = JSON.stringify({
                   generated.output,
                   3000,
                   name,
+                  runView === "memory",
                 );
                 if (output.error?.startsWith("Time Limit Exceeded")) {
                   const attempts = (timeoutAttempts.get(name) ?? 0) + 1;
@@ -466,7 +584,9 @@ const config = JSON.stringify({
                 }
                 timings.set(
                   name,
-                  output.executionTimes?.[name] ?? output.executionTimeMs,
+                  runView === "memory"
+                    ? (output.memoryBytes?.[name] ?? 0) / 1024
+                    : (output.executionTimes?.[name] ?? output.executionTimeMs),
                 );
               }
               chart?.data.labels?.push(String(n));
@@ -483,7 +603,7 @@ const config = JSON.stringify({
                 if (chart) {
                   await saveSession(storageKey, {
                     code: controller.code,
-                    benchmark: {
+                    [sessionField[runView]]: {
                       labels: chart.data.labels ?? [],
                       datasets: chart.data.datasets,
                     },

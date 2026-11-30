@@ -1,0 +1,24 @@
+---
+export function getStaticPaths() {
+  return [
+    "01-introduction",
+    "02-algorithms",
+    "03-data-types",
+    "04-functions",
+    "05-imports",
+    "06-oop",
+    "07-classes",
+    "08-code-flow",
+    "09-memory",
+    "10-multitasking",
+    "11-testing",
+    "12-types-dataclasses",
+  ].map((slug) => ({ params: { slug } }));
+}
+
+const base = import.meta.env.BASE_URL.endsWith("/")
+  ? import.meta.env.BASE_URL
+  : `${import.meta.env.BASE_URL}/`;
+const slug = Astro.params.slug ?? "01-introduction";
+return Astro.redirect(`${base}pyint-lectures/${slug}`);
+---

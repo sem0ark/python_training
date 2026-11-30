@@ -1,0 +1,67 @@
+---
+const W = 480;
+const H = 280;
+const left = 44;
+const right = 16;
+const top = 16;
+const bottom = 40;
+const px = (x: number) => left + (x / 10) * (W - left - right);
+const py = (y: number) => H - bottom - (y / 100) * (H - top - bottom);
+const cliff = 6.5;
+const pts = [] as string[];
+for (let x = 0; x <= cliff; x += 0.5) pts.push(`${px(x)},${py(4 + x * 4)}`);
+const after = [] as string[];
+for (let x = cliff; x <= 10.001; x += 0.25)
+  after.push(
+    `${px(x)},${py(Math.min(100, 30 + (x - cliff) ** 2 * 9 + (x > cliff ? 25 : 0)))}`,
+  );
+---
+
+<figure class="sl-figure">
+  <svg
+    viewBox={`0 0 ${W} ${H}`}
+    role="img"
+    aria-label="Latency grows linearly until RAM is full, then spikes when the OS starts swapping"
+  >
+    <rect
+      class="svg-zone"
+      x={px(cliff)}
+      y={top}
+      width={px(10) - px(cliff)}
+      height={H - bottom - top}
+      style="fill:#fecaca"></rect>
+    <line
+      class="svg-axis"
+      x1={left}
+      y1={H - bottom}
+      x2={W - right}
+      y2={H - bottom}></line>
+    <line class="svg-axis" x1={left} y1={top} x2={left} y2={H - bottom}></line>
+    <line
+      class="svg-guide"
+      x1={px(cliff)}
+      y1={top}
+      x2={px(cliff)}
+      y2={H - bottom}></line>
+    <line
+      class="svg-curve c1"
+      stroke-dasharray="6 5"
+      x1={px(cliff)}
+      y1={py(30)}
+      x2={px(10)}
+      y2={py(44)}></line>
+    <path class="svg-curve c3" d={`M${pts.join(" L")}`}></path>
+    <path
+      class="svg-curve c6"
+      d={`M${px(cliff)},${py(30)} L${after.join(" L")}`}></path>
+    <text class="svg-note c3" x={px(1)} y={py(30)}>O(n) as predicted</text>
+    <text class="svg-note c6" x={px(6.9)} y={py(95)}>swap: ~100x slower</text>
+    <text class="svg-label" x={px(cliff)} y={H - 22} text-anchor="middle"
+      >RAM is full</text
+    >
+    <text class="svg-label" x={W - right} y={H - 6} text-anchor="end"
+      >memory used (n)</text
+    >
+    <text class="svg-label" x={left + 6} y={top + 10}>latency</text>
+  </svg>
+</figure>

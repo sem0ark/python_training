@@ -1,0 +1,45 @@
+---
+const W = 480;
+const H = 280;
+const left = 44;
+const right = 20;
+const top = 16;
+const bottom = 36;
+const max = 40;
+const px = (x: number) => left + (x / max) * (W - left - right);
+const py = (y: number) => H - bottom - (y / max) * (H - top - bottom);
+---
+
+<figure class="sl-figure">
+  <svg
+    viewBox={`0 0 ${W} ${H}`}
+    role="img"
+    aria-label="Linear cost is below a 20-step constant cost until n equals 20"
+  >
+    <rect
+      class="svg-zone"
+      x={left}
+      y={top}
+      width={px(20) - left}
+      height={H - bottom - top}></rect>
+    <line
+      class="svg-axis"
+      x1={left}
+      y1={H - bottom}
+      x2={W - right}
+      y2={H - bottom}></line>
+    <line class="svg-axis" x1={left} y1={top} x2={left} y2={H - bottom}></line>
+    <line class="svg-curve c1" x1={left} y1={py(20)} x2={W - right} y2={py(20)}
+    ></line>
+    <line class="svg-curve c3" x1={px(0)} y1={py(0)} x2={px(40)} y2={py(40)}
+    ></line>
+    <circle class="svg-dot" cx={px(20)} cy={py(20)} r="5"></circle>
+    <text class="svg-note c3" x={px(10)} y={py(5) - 10}>O(n) is cheaper</text>
+    <text class="svg-note c1" x={px(26)} y={py(20) + 20}>O(1) = 20 steps</text>
+    <text class="svg-label" x={px(20)} y={H - 14} text-anchor="middle"
+      >n = 20</text
+    >
+    <text class="svg-label" x={W - right} y={H - 14} text-anchor="end">n</text>
+  </svg>
+  <figcaption>The crossover point decides the winner</figcaption>
+</figure>

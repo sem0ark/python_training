@@ -1,0 +1,19 @@
+import PythonExecution from "../../../../components/PythonExecution.astro";
+import fastPower from "../examples/fast_power.py?raw";
+import fastPowerBenchmark from "../examples/fast_power_benchmark.py?raw";
+
+### Fast exponentiation: $O(n)$ vs. $O(\log n)$
+
+<p class="sl-lead">Square the base and halve the exponent. `pow` does it in C.</p>
+
+<span class="sl-chip">loop O(n)</span><span class="sl-chip">squaring O(log n)</span><span class="sl-chip">pow(a, b, m)</span>
+
+<PythonExecution
+  layout="side"
+  mode="TASK"
+  task="Modular power"
+  description="Compare repeated multiplication with exponentiation by squaring and the built-in."
+  code={fastPower}
+  benchmark={{ startN: 1000, step: 50000, maxN: 500000, generator: fastPowerBenchmark }}
+  storageKey="complexity-slides-fast-power-v1"
+/>

@@ -1,0 +1,61 @@
+---
+const W = 480;
+const H = 280;
+const left = 44;
+const right = 16;
+const top = 16;
+const bottom = 40;
+const px = (x: number) => left + (x / 10) * (W - left - right);
+const py = (y: number) => H - bottom - (y / 100) * (H - top - bottom);
+const limit = 70;
+const killX = limit / 10 - 0 + 0; // mem = 10 * x
+const pts = [] as string[];
+for (let x = 0; x <= killX + 0.001; x += 0.25)
+  pts.push(`${px(x)},${py(x * 10)}`);
+---
+
+<figure class="sl-figure">
+  <svg
+    viewBox={`0 0 ${W} ${H}`}
+    role="img"
+    aria-label="Memory grows until it hits the container limit and the process is killed"
+  >
+    <line
+      class="svg-axis"
+      x1={left}
+      y1={H - bottom}
+      x2={W - right}
+      y2={H - bottom}></line>
+    <line class="svg-axis" x1={left} y1={top} x2={left} y2={H - bottom}></line>
+    <line
+      class="svg-curve c6"
+      stroke-dasharray="8 5"
+      x1={left}
+      y1={py(limit)}
+      x2={W - right}
+      y2={py(limit)}></line>
+    <path class="svg-curve c3" d={`M${pts.join(" L")}`}></path>
+    <g stroke="#dc2626" stroke-width="4" stroke-linecap="round">
+      <line
+        x1={px(killX) - 8}
+        y1={py(limit) - 8}
+        x2={px(killX) + 8}
+        y2={py(limit) + 8}></line>
+      <line
+        x1={px(killX) - 8}
+        y1={py(limit) + 8}
+        x2={px(killX) + 8}
+        y2={py(limit) - 8}></line>
+    </g>
+    <text class="svg-note c6" x={W - right} y={py(limit) - 10} text-anchor="end"
+      >cgroup limit: 512MiB</text
+    >
+    <text class="svg-note c6" x={px(killX) + 14} y={py(limit) + 28}
+      >OOM killed</text
+    >
+    <text class="svg-note c3" x={px(1)} y={py(30)}>growing cache</text>
+    <text class="svg-label" x={W - right} y={H - 6} text-anchor="end">time</text
+    >
+    <text class="svg-label" x={left + 6} y={top + 10}>memory</text>
+  </svg>
+</figure>

@@ -29,29 +29,28 @@ const next = currentIndex >= 0 ? lessons[currentIndex + 1] : undefined;
       <nav
         class="not-prose mb-8 flex items-center justify-between gap-4 border-b border-neutral-200 pb-5 text-sm"
       >
+        <a class="text-blue-600 hover:text-blue-700" href={base}>
+          <span class="font-bold">Python Intermediate</span>
+        </a>
         {
           previous ? (
             <a
               class="max-w-[45%] text-blue-600 hover:text-blue-700"
-              href={`${base}lessons/${previous[0]}`}
+              href={`${base}pyint-lectures/${previous[0]}`}
             >
               <span class="font-bold">← {previous[1]}</span>
             </a>
-          ) : (
-            <span />
-          )
+          ) : null
         }
         {
           next ? (
             <a
               class="max-w-[45%] text-right text-blue-600 hover:text-blue-700"
-              href={`${base}lessons/${next[0]}`}
+              href={`${base}pyint-lectures/${next[0]}`}
             >
               <span class="font-bold">{next[1]} →</span>
             </a>
-          ) : (
-            <span />
-          )
+          ) : null
         }
       </nav>
       <slot />

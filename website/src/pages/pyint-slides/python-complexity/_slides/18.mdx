@@ -1,0 +1,28 @@
+import CacheLocality from "../../../../components/slides/CacheLocality.astro";
+import Fragmentation from "../../../../components/slides/Fragmentation.astro";
+
+### Hardware: cache locality and contiguous memory
+
+<div class="sl-split">
+<div>
+
+<CacheLocality />
+
+<ul class="sl-points">
+  <li>CPUs are faster than RAM and rely on L1/L2/L3 caches that prefetch **contiguous** memory.</li>
+  <li>A Python `list` is an array of pointers to scattered objects. A NumPy array keeps values in one block.</li>
+</ul>
+
+</div>
+<div>
+
+<Fragmentation />
+
+<ul class="sl-points">
+  <li>**Huge contiguous allocations** need one unbroken block.</li>
+  <li>Allocation can fail on fragmented memory even when total free memory is enough.</li>
+  <li>Growing a big list copies it all: sudden time and memory spikes.</li>
+</ul>
+
+</div>
+</div>

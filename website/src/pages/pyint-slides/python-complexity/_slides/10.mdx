@@ -1,0 +1,31 @@
+import PythonExecution from "../../../../components/PythonExecution.astro";
+import Crossover from "../../../../components/slides/Crossover.astro";
+import smallSorts from "../examples/small_sorts.py?raw";
+import smallSortsBenchmark from "../examples/small_sorts_benchmark.py?raw";
+
+### The small-N trap: insertion sort vs. merge sort
+
+<div class="sl-split">
+<Crossover />
+<div>
+
+<ul class="sl-points">
+  <li>Insertion sort is $O(n^2)$, merge sort is $O(n \log n)$.</li>
+  <li>For **small** $n$ the "worse" algorithm can win: no recursion, no slicing, no allocation.</li>
+  <li>This is why Timsort uses insertion sort on short runs.</li>
+</ul>
+
+<div class="sl-panel warn">Find the crossover. Constant factors and the **expected input range** decide, not the class alone.</div>
+
+</div>
+</div>
+
+<PythonExecution
+  layout="side"
+  mode="TASK"
+  task="Insertion sort vs. merge sort on small inputs"
+  description="Each point sorts the same small list 200 times. Look for where merge sort overtakes insertion sort."
+  code={smallSorts}
+  benchmark={{ startN: 2, step: 6, maxN: 200, generator: smallSortsBenchmark }}
+  storageKey="complexity-slides-small-sorts-v1"
+/>

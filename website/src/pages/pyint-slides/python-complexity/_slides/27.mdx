@@ -1,0 +1,25 @@
+import PythonExecution from "../../../../components/PythonExecution.astro";
+import mostFrequent from "../examples/task_most_frequent.py?raw";
+import mostFrequentBenchmark from "../examples/task_most_frequent_benchmark.py?raw";
+
+### Task: most frequent item
+
+<p class="sl-lead">Implement it in $O(n)$. Beware: `items.count` inside `max` is a hidden scan.</p>
+
+<PythonExecution
+  layout="side"
+  mode="TASK"
+  task="Most frequent item in O(n)"
+  description="Return the item that appears most often (no ties in the tests)."
+  code={mostFrequent}
+  cases={[
+    { inputs: [[1, 2, 2, 3, 2]], expected: 2 },
+    { inputs: [["a", "b", "b"]], expected: "b" },
+    { inputs: [[7]], expected: 7 },
+    { inputs: [[4, 4, 9, 9, 9, 4, 9]], expected: 9 },
+  ]}
+  benchmark={{ startN: 1000, step: 1000, maxN: 5000, generator: mostFrequentBenchmark }}
+  storageKey="complexity-slides-task-most-frequent-v1"
+/>
+
+_Hint:_ `collections.Counter` counts everything in one pass.

@@ -15,6 +15,7 @@ export interface ExecutionElements {
   copyOriginal: HTMLButtonElement | null;
   copyCode: HTMLButtonElement | null;
   pasteCode: HTMLButtonElement | null;
+  viewButtons: NodeListOf<HTMLButtonElement>;
   runButtons: NodeListOf<HTMLButtonElement>;
 }
 
@@ -47,6 +48,9 @@ export function getExecutionElements(panel: HTMLElement): ExecutionElements {
     copyOriginal: panel.querySelector("[data-copy-original]"),
     copyCode: panel.querySelector("[data-copy-code]"),
     pasteCode: panel.querySelector("[data-paste-code]"),
+    viewButtons: panel.querySelectorAll<HTMLButtonElement>(
+      "[data-benchmark-view]",
+    ),
     runButtons: panel.querySelectorAll<HTMLButtonElement>(
       "[data-run-tests], [data-run-benchmark]",
     ),

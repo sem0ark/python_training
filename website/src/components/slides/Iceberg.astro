@@ -1,0 +1,59 @@
+---
+
+---
+
+<figure class="sl-figure">
+  <svg
+    viewBox="0 0 480 400"
+    role="img"
+    aria-label="Performance iceberg: theory above the water, language and environment below it"
+  >
+    <defs>
+      <linearGradient id="ice-sky" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#eff6ff"></stop>
+        <stop offset="1" stop-color="#dbeafe"></stop>
+      </linearGradient>
+      <linearGradient id="ice-sea" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#3b82f6"></stop>
+        <stop offset="1" stop-color="#1e3a8a"></stop>
+      </linearGradient>
+    </defs>
+    <rect width="480" height="130" fill="url(#ice-sky)"></rect>
+    <rect y="130" width="480" height="270" fill="url(#ice-sea)"></rect>
+    <line
+      x1="0"
+      y1="130"
+      x2="480"
+      y2="130"
+      stroke="#fff"
+      stroke-width="2"
+      opacity="0.8"></line>
+    <polygon
+      points="240,28 300,130 180,130"
+      fill="#fff"
+      stroke="#bfdbfe"
+      stroke-width="2"></polygon>
+    <polygon
+      points="180,130 300,130 372,196 400,270 350,350 250,388 130,360 78,282 108,200"
+      fill="#dbeafe"
+      opacity="0.92"></polygon>
+    <line
+      x1="116"
+      y1="238"
+      x2="364"
+      y2="238"
+      stroke="#93c5fd"
+      stroke-dasharray="5 5"></line>
+    <g text-anchor="middle">
+      <text x="240" y="108" class="ice-title ice-dark">THEORY</text>
+      <text x="240" y="196" class="ice-title ice-dark">LANGUAGE</text>
+      <text x="240" y="216" class="ice-sub ice-dark">Python costs</text>
+      <text x="240" y="292" class="ice-title ice-dark">ENVIRONMENT</text>
+      <text x="240" y="312" class="ice-sub ice-dark"
+        >OS, containers, hardware</text
+      >
+    </g>
+    <text x="14" y="120" class="ice-sub ice-dark">visible: Big O</text>
+    <text x="14" y="150" class="ice-sub ice-light">hidden costs</text>
+  </svg>
+</figure>

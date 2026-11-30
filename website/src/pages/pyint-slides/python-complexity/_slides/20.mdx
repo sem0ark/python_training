@@ -1,0 +1,29 @@
+import PythonExecution from "../../../../components/PythonExecution.astro";
+import matrix from "../examples/matrix.py?raw";
+import matrixBenchmark from "../examples/matrix_benchmark.py?raw";
+
+## Algorithm gallery
+
+### Matrix multiplication: $O(n^3)$ vs. Strassen
+
+<div class="sl-split">
+<ul class="sl-points">
+  <li>Naive: three nested loops, $O(n^3)$.</li>
+  <li>Strassen: fewer recursive multiplications, about $O(n^{2.81})$.</li>
+</ul>
+<div class="sl-panel warn">
+
+**Faster on paper, slower here.** Strassen's recursion, list slicing and padding add so much interpreter overhead that it loses to the naive loops at these sizes. Asymptotics only win past the crossover point.
+
+</div>
+</div>
+
+<PythonExecution
+  layout="side"
+  mode="TASK"
+  task="Matrix multiplication"
+  description="Compare standard, cache-friendly, and Strassen multiplication."
+  code={matrix}
+  benchmark={{ startN: 5, step: 5, maxN: 40, generator: matrixBenchmark }}
+  storageKey="complexity-slides-matrix-v1"
+/>

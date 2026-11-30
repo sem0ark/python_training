@@ -4,6 +4,7 @@ export interface RunRequest {
   stdin?: string;
   inputs?: unknown[];
   entrypoint?: string;
+  measureMemory?: boolean;
 }
 
 export interface RunResponse {
@@ -14,6 +15,7 @@ export interface RunResponse {
   error?: string;
   executionTimeMs: number;
   executionTimes?: Record<string, number>;
+  memoryBytes?: Record<string, number>;
 }
 
 export type PythonExecutionMode = "TASK" | "EXAMPLE";
@@ -24,6 +26,8 @@ export interface PythonBenchmarkConfig {
   step?: number;
   maxN: number;
 }
+
+export type BenchmarkView = "time" | "memory";
 
 export interface PythonExecutionCase {
   inputs: unknown[];
@@ -36,4 +40,5 @@ export interface PythonExecutionConfig {
   mode: PythonExecutionMode;
   cases: PythonExecutionCase[];
   benchmark?: PythonBenchmarkConfig;
+  defaultView?: BenchmarkView;
 }

@@ -1,0 +1,142 @@
+---
+const classes = [
+  { id: "c1", label: "O(1)" },
+  { id: "c2", label: "O(log n)" },
+  { id: "c3", label: "O(n)" },
+  { id: "c4", label: "O(n log n)" },
+  { id: "c5", label: "O(n²)" },
+  { id: "c6", label: "O(2ⁿ)" },
+  { id: "c7", label: "O(n!)" },
+];
+---
+
+<figure class="sl-figure sl-interactive" data-growth>
+  <svg
+    viewBox="0 0 560 280"
+    role="img"
+    aria-label="Draggable growth curves of common complexity classes"
+    data-svg
+  >
+    <defs>
+      <clipPath id="growth-clip">
+        <rect x="44" y="12" width="500" height="230"></rect>
+      </clipPath>
+    </defs>
+    <line class="svg-axis" x1="44" y1="242" x2="544" y2="242"></line>
+    <line class="svg-axis" x1="44" y1="12" x2="44" y2="242"></line>
+    <g clip-path="url(#growth-clip)" data-curves></g>
+    <line class="svg-guide" data-guide y1="12" y2="242"></line>
+    <g data-handle class="svg-handle-n">
+      <circle class="svg-handle c5" r="11"></circle>
+      <text class="svg-handle-text" y="4" text-anchor="middle">n</text>
+    </g>
+    <text class="svg-label" x="544" y="264" text-anchor="end">input size n</text
+    >
+  </svg>
+  <ul class="sl-bars">
+    {
+      classes.map((item) => (
+        <li data-row={item.id} class={item.id}>
+          <span class="name">{item.label}</span>
+          <span class="track">
+            <span class="fill" />
+          </span>
+          <span class="value" />
+        </li>
+      ))
+    }
+  </ul>
+</figure>
+
+<script>
+  const X0 = 44;
+  const X1 = 544;
+  const Y0 = 242;
+  const Y1 = 12;
+  const N_MAX = 20;
+  const Y_MAX = 400;
+  const factorial = (n: number) => {
+    let r = 1;
+    for (let i = 2; i <= n; i++) r *= i;
+    return r;
+  };
+  const fns: Record<string, (n: number) => number> = {
+    c1: () => 1,
+    c2: (n) => Math.log2(n),
+    c3: (n) => n,
+    c4: (n) => n * Math.log2(n),
+    c5: (n) => n * n,
+    c6: (n) => 2 ** n,
+    c7: (n) => factorial(Math.round(n)),
+  };
+  const maxLog = Math.log10(factorial(N_MAX));
+  const px = (n: number) => X0 + (n / N_MAX) * (X1 - X0);
+  const py = (y: number) => Y0 - (y / Y_MAX) * (Y0 - Y1);
+  const format = (v: number) =>
+    v < 1e7
+      ? Math.round(v).toLocaleString("en-US")
+      : v.toExponential(1).replace("e+", "e");
+  const NS = "http://www.w3.org/2000/svg";
+
+  document.querySelectorAll<HTMLElement>("[data-growth]").forEach((root) => {
+    const svg = root.querySelector<SVGSVGElement>("[data-svg]")!;
+    const curves = root.querySelector<SVGGElement>("[data-curves]")!;
+    const handle = root.querySelector<SVGGElement>("[data-handle]")!;
+    const guide = root.querySelector<SVGLineElement>("[data-guide]")!;
+    let n = 8;
+
+    for (const id of Object.keys(fns)) {
+      if (id === "c7") continue;
+      const pts: string[] = [];
+      for (let x = 1; x <= N_MAX + 0.001; x += 0.1) {
+        const y = fns[id](x);
+        if (y > Y_MAX * 1.5) break;
+        pts.push(`${px(x).toFixed(1)},${py(y).toFixed(1)}`);
+      }
+      const path = document.createElementNS(NS, "path");
+      path.setAttribute("class", `svg-curve ${id}`);
+      path.setAttribute("d", `M${pts.join(" L")}`);
+      curves.appendChild(path);
+    }
+
+    const render = () => {
+      guide.setAttribute("x1", String(px(n)));
+      guide.setAttribute("x2", String(px(n)));
+      handle.setAttribute("transform", `translate(${px(n)} ${Y0})`);
+      for (const id of Object.keys(fns)) {
+        const row = root.querySelector<HTMLElement>(`[data-row="${id}"]`)!;
+        const value = fns[id](n);
+        const width = Math.max(
+          2,
+          (Math.log10(Math.max(value, 1) + 1) / maxLog) * 100,
+        );
+        row.querySelector<HTMLElement>(".fill")!.style.width = `${width}%`;
+        row.querySelector<HTMLElement>(".value")!.textContent = format(value);
+      }
+    };
+
+    handle.addEventListener("pointerdown", (event) => {
+      const e = event as PointerEvent;
+      handle.setPointerCapture(e.pointerId);
+      e.preventDefault();
+      const move = (ev: Event) => {
+        const pe = ev as PointerEvent;
+        const m = svg.getScreenCTM()!.inverse();
+        const p = new DOMPoint(pe.clientX, pe.clientY).matrixTransform(m);
+        n = Math.round(
+          Math.min(N_MAX, Math.max(1, ((p.x - X0) / (X1 - X0)) * N_MAX)),
+        );
+        render();
+      };
+      const up = () => {
+        handle.removeEventListener("pointermove", move);
+        handle.removeEventListener("pointerup", up);
+        handle.removeEventListener("pointercancel", up);
+      };
+      handle.addEventListener("pointermove", move);
+      handle.addEventListener("pointerup", up);
+      handle.addEventListener("pointercancel", up);
+    });
+    render();
+  });
+</script>

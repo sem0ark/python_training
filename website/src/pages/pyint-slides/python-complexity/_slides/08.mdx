@@ -1,0 +1,19 @@
+import PythonExecution from "../../../../components/PythonExecution.astro";
+import sumFormula from "../examples/sum_formula.py?raw";
+import sumFormulaBenchmark from "../examples/sum_formula_benchmark.py?raw";
+
+### Loop vs. formula: $O(n)$ vs. $O(1)$
+
+<p class="sl-lead">Doubling $n$ doubles the loop time. The formula $n(n+1)/2$ stays flat.</p>
+
+<span class="sl-chip">O(1) is not "instant"</span><span class="sl-chip">it just does not grow with n</span>
+
+<PythonExecution
+  layout="side"
+  mode="TASK"
+  task="Loop sum vs. Gauss formula"
+  description="Compare an O(n) loop with the O(1) closed-form formula."
+  code={sumFormula}
+  benchmark={{ startN: 1000, step: 100000, maxN: 1000000, generator: sumFormulaBenchmark }}
+  storageKey="complexity-slides-sum-formula-v1"
+/>

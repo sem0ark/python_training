@@ -1,0 +1,47 @@
+import PythonExecution from "../../../../components/PythonExecution.astro";
+import membership from "../examples/membership.py?raw";
+import membershipBenchmark from "../examples/membership_benchmark.py?raw";
+
+### Choosing the right structure: list vs. set
+
+<div class="sl-split">
+<div>
+
+| Operation           | `list`   | `set`  | `dict` |
+| ------------------- | -------- | ------ | ------ |
+| Access by index/key | $O(1)$   | -      | $O(1)$ |
+| Add                 | $O(1)$\* | $O(1)$ | $O(1)$ |
+| Membership `in`     | $O(n)$   | $O(1)$ | $O(1)$ |
+| Insert/delete mid   | $O(n)$   | $O(1)$ | $O(1)$ |
+
+</div>
+<div>
+
+<div class="sl-panel">
+
+**`list`**: a dynamic array. Contiguous, fast access; resizing may copy it all. \*Amortized.
+
+</div>
+
+<div class="sl-panel warn">
+
+`set`, `dict`: hash tables.
+
+Average $O(1)$; worst case $O(n)$ when keys collide.
+
+</div>
+
+</div>
+</div>
+
+<p class="sl-lead">The `in` row, measured: a list scans every item, a set hashes straight to it.</p>
+
+<PythonExecution
+  layout="side"
+  mode="TASK"
+  task="List membership vs. set membership"
+  description="Search for a missing value to compare scanning with hashing."
+  code={membership}
+  benchmark={{ startN: 100, step: 10000, maxN: 1000000, generator: membershipBenchmark }}
+  storageKey="complexity-slides-membership-v1"
+/>
