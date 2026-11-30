@@ -1,0 +1,37 @@
+import PythonExecution from "../../../../components/PythonExecution.astro";
+import objectCreation from "../examples/object_creation.py?raw";
+import objectCreationBenchmark from "../examples/object_creation_benchmark.py?raw";
+
+## Memory shape and trade-offs
+
+### Generators vs. lists
+
+<div class="sl-split">
+<div>
+
+```python
+# builds a list of 1M ints first
+total = sum([i for i in range(1_000_000)])
+
+# yields one value at a time
+total = sum(i for i in range(1_000_000))
+```
+
+</div>
+<ul class="sl-points">
+  <li>Both are $O(n)$ in time.</li>
+  <li>The list adds $O(n)$ **space**.</li>
+  <li>Big O time analysis alone misses this.</li>
+</ul>
+</div>
+
+<PythonExecution
+  layout="side"
+  defaultView="memory"
+  mode="TASK"
+  task="Lazy range vs. materialized list"
+  description="The list version also retains O(n) references while it is summed."
+  code={objectCreation}
+  benchmark={{ startN: 10000, step: 100000, maxN: 1000000, generator: objectCreationBenchmark }}
+  storageKey="complexity-slides-object-creation-v1"
+/>

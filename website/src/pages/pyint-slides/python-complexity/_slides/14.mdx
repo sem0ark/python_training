@@ -1,0 +1,17 @@
+import PythonExecution from "../../../../components/PythonExecution.astro";
+import stringBuilding from "../examples/string_building.py?raw";
+import stringBuildingBenchmark from "../examples/string_building_benchmark.py?raw";
+
+### String concatenation trap
+
+<p class="sl-lead">Strings are immutable: `+=` allocates a new string every iteration.</p>
+
+<PythonExecution
+  layout="side"
+  mode="TASK"
+  task="String concatenation vs. join"
+  description="Compare repeated concatenation with the linear-time join."
+  code={stringBuilding}
+  benchmark={{ startN: 1000, step: 10000, maxN: 100000, generator: stringBuildingBenchmark }}
+  storageKey="complexity-slides-string-building-v1"
+/>

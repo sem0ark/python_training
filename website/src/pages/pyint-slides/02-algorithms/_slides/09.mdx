@@ -1,0 +1,83 @@
+import PythonExecution from "../../../../components/PythonExecution.astro";
+import duplicates from "../examples/duplicates.py?raw";
+import duplicatesBenchmark from "../examples/duplicates_benchmark.py?raw";
+import fibonacci from "../examples/fibonacci.py?raw";
+import fibonacciBenchmark from "../examples/fibonacci_benchmark.py?raw";
+import lookup from "../examples/lookup.py?raw";
+import lookupBenchmark from "../examples/lookup_benchmark.py?raw";
+import matrix from "../examples/matrix.py?raw";
+import matrixBenchmark from "../examples/matrix_benchmark.py?raw";
+import membership from "../examples/membership.py?raw";
+import membershipBenchmark from "../examples/membership_benchmark.py?raw";
+import objectCreation from "../examples/object_creation.py?raw";
+import objectCreationBenchmark from "../examples/object_creation_benchmark.py?raw";
+import permutations from "../examples/permutations.py?raw";
+import permutationsBenchmark from "../examples/permutations_benchmark.py?raw";
+import prime from "../examples/prime.py?raw";
+import primeBenchmark from "../examples/prime_benchmark.py?raw";
+import search from "../examples/search.py?raw";
+import searchBenchmark from "../examples/search_benchmark.py?raw";
+import sorting from "../examples/sorting.py?raw";
+import sortingBenchmark from "../examples/sorting_benchmark.py?raw";
+import stringBuilding from "../examples/string_building.py?raw";
+import stringBuildingBenchmark from "../examples/string_building_benchmark.py?raw";
+import structures from "../examples/structures.py?raw";
+
+### May need for specific scenarios
+
+#### Graph -> want to represent relationships
+
+-> collection of nodes (vertices) connected by edges used to model relationships between entities.
+
+Main ways to represent:
+_Adjacency Matrix_ - 2D array where `matrix[i][j]` indicates the presence of an edge between nodes `i` and `j` + maybe some metadata.
+
+- $O(V^2)$ space complexity, $V$ is the number of vertices.
+- For dense graphs where most nodes are connected.
+
+_Adjacency List_ - list of lists/`dict`s, where `list[i]` contains the neighbors of node `i`.
+
+- $O(V + E)$ space complexity, $E$ is the number of edges.
+- For sparse graphs where most nodes are not connected.
+
+#### Tree -> want to represent a hierarchy
+
+-> hierarchical data structure consisting of nodes, where each node has a parent node and zero or more child nodes. It is a nonlinear data structure.
+
+- Root node: The topmost node.
+- Internal nodes: Nodes with children.
+- Leaf nodes: Nodes without children.
+
+Basically, it is a subset of a graph and may be implemented manually in case the domain semantics require it, often implemented with pointers from child to parent in case of OOP approach or just a list mapping child with index `i` to parent with index `list[i]`.
+
+#### Min/Max-Heap -> want to have dynamic selection of max/min
+
+_Heap_ -> specialized binary tree-based data structure:
+
+- _Min-Heap_ - value of root node $\leq$ values of its children.
+  The smallest element is always at the root.
+- _Max-Heap_ - value of root node >= values of its children.
+  The largest element is always at the root.
+
+#### Set-Union -> want to have a lot of joins
+
+-> https://en.wikipedia.org/wiki/Disjoint-set_data_structure
+
+#### ... Search Trees
+
+_Binary Tree_ -> each node has at most two children: left and right.
+
+- Binary Search Tree (BST): Left child $<$ parent $<$ right child.
+- Balanced Trees: AVL trees, Red-Black trees.
+
+**NB!** When it comes to fast lookups for a ~small number of elements, just use a hashtable otherwise consider features of your database.
+
+| Operation | Time Complexity |
+| --------- | --------------- |
+| Search    | $O(\log n)$\*   |
+| Insert    | $O(\log n)$\*   |
+| Delete    | $O(\log n)$\*   |
+
+\* not really correct, depends on the distribution of nodes in a tree.
+
+_R-Tree, Quad-Tree, Cube-Tree, etc._ for `geospatial, range` data indexing. Use specialized libraries.

@@ -1,0 +1,121 @@
+---
+
+---
+
+<figure class="sl-figure sl-interactive" data-bigo>
+  <svg
+    viewBox="0 0 560 190"
+    role="img"
+    aria-label="Draggable marker comparing f(n) with c times g(n)"
+    data-svg
+  >
+    <defs>
+      <clipPath id="bigo-clip">
+        <rect x="44" y="8" width="500" height="150"></rect>
+      </clipPath>
+    </defs>
+    <rect class="svg-zone" data-zone y="8" height="150" style="fill:#bbf7d0"
+    ></rect>
+    <line class="svg-axis" x1="44" y1="158" x2="544" y2="158"></line>
+    <line class="svg-axis" x1="44" y1="8" x2="44" y2="158"></line>
+    <g clip-path="url(#bigo-clip)">
+      <path class="svg-curve c3" data-f></path>
+      <path class="svg-curve c5" data-g></path>
+    </g>
+    <text class="svg-label" data-n0-label y="176" text-anchor="middle">n₀</text>
+    <line class="svg-guide" data-guide y1="8" y2="158"></line>
+    <g data-handle class="svg-handle-n">
+      <circle class="svg-handle c5" r="11"></circle>
+      <text class="svg-handle-text" y="4" text-anchor="middle">n</text>
+    </g>
+    <text class="svg-note c3" x="52" y="30">f(n) = ½n² + 3n + 4</text>
+    <text class="svg-note c5" x="52" y="50">c·g(n) = n² (c = 1)</text>
+    <text class="svg-label" x="544" y="270" text-anchor="end">input size n</text
+    >
+  </svg>
+  <div class="sl-status-row">
+    <span class="sl-status" data-status></span>
+  </div>
+</figure>
+
+<script>
+  const X0 = 44;
+  const X1 = 544;
+  const Y0 = 158;
+  const Y1 = 8;
+  const X_MAX = 12;
+  const Y_MAX = 150;
+  const f = (x: number) => 0.5 * x * x + 3 * x + 4;
+  const g = (x: number) => x * x;
+  const N0 = 3 + Math.sqrt(17);
+  const px = (x: number) => X0 + (x / X_MAX) * (X1 - X0);
+  const py = (y: number) => Y0 - (y / Y_MAX) * (Y0 - Y1);
+  const path = (fn: (x: number) => number) => {
+    const pts: string[] = [];
+    for (let x = 0; x <= X_MAX + 0.001; x += 0.1)
+      pts.push(`${px(x).toFixed(1)},${py(fn(x)).toFixed(1)}`);
+    return `M${pts.join(" L")}`;
+  };
+
+  document.querySelectorAll<HTMLElement>("[data-bigo]").forEach((root) => {
+    const q = <T extends Element>(sel: string) =>
+      root.querySelector<T>(sel) as T;
+    const svg = q<SVGSVGElement>("[data-svg]");
+    const handle = q<SVGGElement>("[data-handle]");
+    const guide = q<SVGLineElement>("[data-guide]");
+    const zone = q<SVGRectElement>("[data-zone]");
+    const status = q<HTMLElement>("[data-status]");
+    let n = 3;
+
+    q("[data-f]").setAttribute("d", path(f));
+    q("[data-g]").setAttribute("d", path(g));
+    zone.setAttribute("x", String(px(N0)));
+    zone.setAttribute("width", String(px(X_MAX) - px(N0)));
+    const n0Label = q<SVGTextElement>("[data-n0-label]");
+    n0Label.setAttribute("x", String(px(N0)));
+    guide.setAttribute("x1", String(px(N0)));
+    guide.setAttribute("x2", String(px(N0)));
+    guide.setAttribute("stroke-dasharray", "4 4");
+    const marker = guide.cloneNode() as SVGLineElement;
+    marker.removeAttribute("data-guide");
+    marker.setAttribute("stroke-dasharray", "none");
+    marker.style.stroke = "#db2777";
+    guide.after(marker);
+
+    const render = () => {
+      marker.setAttribute("x1", String(px(n)));
+      marker.setAttribute("x2", String(px(n)));
+      handle.setAttribute("transform", `translate(${px(n)} ${Y0})`);
+      const holds = f(n) <= g(n);
+      status.className = `sl-status ${holds ? "good" : "bad"}`;
+      status.textContent = holds
+        ? `✓ n = ${n.toFixed(1)}: f(n) = ${f(n).toFixed(1)} ≤ c·g(n) = ${g(n).toFixed(1)}`
+        : `✗ n = ${n.toFixed(1)}: f(n) = ${f(n).toFixed(1)} > c·g(n) = ${g(n).toFixed(1)} (before n₀)`;
+    };
+
+    handle.addEventListener("pointerdown", (event) => {
+      const e = event as PointerEvent;
+      handle.setPointerCapture(e.pointerId);
+      e.preventDefault();
+      const move = (ev: Event) => {
+        const pe = ev as PointerEvent;
+        const m = svg.getScreenCTM()!.inverse();
+        const p = new DOMPoint(pe.clientX, pe.clientY).matrixTransform(m);
+        n =
+          Math.round(
+            Math.min(X_MAX, Math.max(0, ((p.x - X0) / (X1 - X0)) * X_MAX)) * 10,
+          ) / 10;
+        render();
+      };
+      const up = () => {
+        handle.removeEventListener("pointermove", move);
+        handle.removeEventListener("pointerup", up);
+        handle.removeEventListener("pointercancel", up);
+      };
+      handle.addEventListener("pointermove", move);
+      handle.addEventListener("pointerup", up);
+      handle.addEventListener("pointercancel", up);
+    });
+    render();
+  });
+</script>

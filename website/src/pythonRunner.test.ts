@@ -61,6 +61,17 @@ describe("PythonRunner", () => {
     });
   });
 
+  it("requests memory measurement only when asked", async () => {
+    const worker = new FakeWorker();
+    const runner = new PythonRunner(() => worker as unknown as Worker);
+
+    await runner.run("def task(n): return n", [1], 3000, "task");
+    expect(worker.lastPayload).not.toHaveProperty("measureMemory");
+
+    await runner.run("def task(n): return n", [1], 3000, "task", true);
+    expect(worker.lastPayload).toMatchObject({ measureMemory: true });
+  });
+
   it("reuses a healthy worker for sequential runs", async () => {
     const workers: FakeWorker[] = [];
     const runner = new PythonRunner(() => {

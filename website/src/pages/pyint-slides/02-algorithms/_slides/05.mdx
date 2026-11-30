@@ -1,0 +1,44 @@
+import PythonExecution from "../../../../components/PythonExecution.astro";
+import duplicates from "../examples/duplicates.py?raw";
+import duplicatesBenchmark from "../examples/duplicates_benchmark.py?raw";
+import fibonacci from "../examples/fibonacci.py?raw";
+import fibonacciBenchmark from "../examples/fibonacci_benchmark.py?raw";
+import lookup from "../examples/lookup.py?raw";
+import lookupBenchmark from "../examples/lookup_benchmark.py?raw";
+import matrix from "../examples/matrix.py?raw";
+import matrixBenchmark from "../examples/matrix_benchmark.py?raw";
+import membership from "../examples/membership.py?raw";
+import membershipBenchmark from "../examples/membership_benchmark.py?raw";
+import objectCreation from "../examples/object_creation.py?raw";
+import objectCreationBenchmark from "../examples/object_creation_benchmark.py?raw";
+import permutations from "../examples/permutations.py?raw";
+import permutationsBenchmark from "../examples/permutations_benchmark.py?raw";
+import prime from "../examples/prime.py?raw";
+import primeBenchmark from "../examples/prime_benchmark.py?raw";
+import search from "../examples/search.py?raw";
+import searchBenchmark from "../examples/search_benchmark.py?raw";
+import sorting from "../examples/sorting.py?raw";
+import sortingBenchmark from "../examples/sorting_benchmark.py?raw";
+import stringBuilding from "../examples/string_building.py?raw";
+import stringBuildingBenchmark from "../examples/string_building_benchmark.py?raw";
+import structures from "../examples/structures.py?raw";
+
+### The cost of object creation
+
+In Python, integers are objects. `range` produces values lazily, so `sum(range(n))` can consume the sequence without first retaining a million-element list. The list comprehension in `sum([i for i in range(n)])` allocates the list and its references before `sum` starts consuming it.
+
+The two expressions have the same asymptotic time complexity, $O(n)$, but the list version has an additional $O(n)$ space cost. This is a practical example of why space complexity matters in Python: prefer an iterator when the values do not need to be retained.
+
+<PythonExecution
+  mode="EXAMPLE"
+  task="Lazy range vs. materialized list"
+  description="Compare summing a lazy range with summing a list comprehension. The chart measures execution time; the list version also retains O(n) references while it is being summed."
+  code={objectCreation}
+  benchmark={{
+    startN: 10000,
+    step: 100000,
+    maxN: 1000000,
+    generator: objectCreationBenchmark,
+  }}
+  storageKey="python-object-creation-v1"
+/>

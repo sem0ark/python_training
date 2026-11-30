@@ -1,0 +1,97 @@
+---
+const box = 44;
+const gap = 10;
+const left = 90;
+const W = 480;
+const H = 300;
+const scatter = [
+  { x: 130, y: 92 },
+  { x: 330, y: 120 },
+  { x: 220, y: 100 },
+  { x: 390, y: 84 },
+  { x: 60, y: 118 },
+];
+---
+
+<figure class="sl-figure">
+  <svg
+    viewBox={`0 0 ${W} ${H}`}
+    role="img"
+    aria-label="A Python list holds pointers to scattered objects while a NumPy array stores values contiguously"
+  >
+    <text class="svg-label" x="12" y="22">list</text>
+    {
+      scatter.map((s, i) => (
+        <g>
+          <rect
+            class="svg-box"
+            x={left + i * (box + gap)}
+            y="8"
+            width={box}
+            height="30"
+            rx="5"
+          />
+          <text
+            class="svg-label"
+            x={left + i * (box + gap) + box / 2}
+            y="28"
+            text-anchor="middle"
+          >
+            ptr
+          </text>
+          <line
+            class="svg-guide"
+            x1={left + i * (box + gap) + box / 2}
+            y1="38"
+            x2={s.x + 20}
+            y2={s.y}
+          />
+          <rect
+            class="svg-box sorted"
+            x={s.x}
+            y={s.y}
+            width="40"
+            height="28"
+            rx="5"
+            style="fill:#fce7f3;stroke:#db2777"
+          />
+          <text
+            class="svg-label"
+            x={s.x + 20}
+            y={s.y + 19}
+            text-anchor="middle"
+          >
+            int
+          </text>
+        </g>
+      ))
+    }
+    <text class="svg-note c5" x="12" y="176">scattered: cache-unfriendly</text>
+    <text class="svg-label" x="12" y="214">NumPy</text>
+    {
+      [0, 1, 2, 3, 4, 5].map((i) => (
+        <g>
+          <rect
+            class="svg-box sorted"
+            x={left + i * 52}
+            y="196"
+            width="52"
+            height="40"
+          />
+          <text
+            class="svg-box-text"
+            x={left + i * 52 + 26}
+            y="222"
+            text-anchor="middle"
+            style="font-size:14px"
+          >
+            {i}
+          </text>
+        </g>
+      ))
+    }
+    <text class="svg-note c2" x="12" y="268"
+      >one contiguous block: cache-friendly</text
+    >
+  </svg>
+</figure>

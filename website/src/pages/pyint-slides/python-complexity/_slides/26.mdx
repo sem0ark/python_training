@@ -1,0 +1,19 @@
+import PythonExecution from "../../../../components/PythonExecution.astro";
+import countPrimes from "../examples/count_primes.py?raw";
+import countPrimesBenchmark from "../examples/count_primes_benchmark.py?raw";
+
+### Counting primes: trial division vs. sieve
+
+<p class="sl-lead">Cross out multiples once instead of testing every number.</p>
+
+<span class="sl-chip">trial division ≈ O(n√n)</span><span class="sl-chip">sieve ≈ O(n log log n)</span>
+
+<PythonExecution
+  layout="side"
+  mode="TASK"
+  task="Counting primes"
+  description="Count the primes up to n two different ways."
+  code={countPrimes}
+  benchmark={{ startN: 1000, step: 3000, maxN: 30000, generator: countPrimesBenchmark }}
+  storageKey="complexity-slides-count-primes-v1"
+/>

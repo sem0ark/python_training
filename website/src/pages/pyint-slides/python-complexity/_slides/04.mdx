@@ -1,0 +1,22 @@
+import PythonExecution from "../../../../components/PythonExecution.astro";
+import prime from "../examples/prime.py?raw";
+import primeBenchmark from "../examples/prime_benchmark.py?raw";
+
+### Big O is not Big Θ: prime checking
+
+<div class="sl-split">
+<ul class="sl-points">
+  <li>Worst case is $O(\sqrt{n})$: a prime needs every divisor up to $\sqrt{n}$.</li>
+  <li>Even numbers exit at once: best case $\Omega(1)$.</li>
+</ul>
+</div>
+
+<PythonExecution
+  layout="side"
+  mode="TASK"
+  task="Square-root prime checking"
+  description="Candidates of growing size: some exit early, primes run the full loop."
+  code={prime}
+  benchmark={{ startN: 100, step: 1000, maxN: 100000, generator: primeBenchmark }}
+  storageKey="complexity-slides-prime-v1"
+/>

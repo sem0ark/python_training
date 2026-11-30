@@ -1,0 +1,19 @@
+import PythonExecution from "../../../../components/PythonExecution.astro";
+import membership from "../examples/membership.py?raw";
+import membershipBenchmark from "../examples/membership_benchmark.py?raw";
+
+### Membership: $O(n)$ vs. average $O(1)$
+
+<p class="sl-lead">A list scans every item. A set hashes straight to it.</p>
+
+<span class="sl-chip">list O(n)</span><span class="sl-chip">set O(1)</span>
+
+<PythonExecution
+  layout="side"
+  mode="TASK"
+  task="List membership vs. set membership"
+  description="Search for a missing value to compare scanning with hashing."
+  code={membership}
+  benchmark={{ startN: 100, step: 10000, maxN: 1000000, generator: membershipBenchmark }}
+  storageKey="complexity-slides-membership-v1"
+/>

@@ -1,0 +1,19 @@
+import PythonExecution from "../../../../components/PythonExecution.astro";
+import twoSum from "../examples/two_sum.py?raw";
+import twoSumBenchmark from "../examples/two_sum_benchmark.py?raw";
+
+### Two-sum: $O(n^2)$ vs. $O(n)$
+
+<p class="sl-lead">Find two items that add up to a target. Remember each value you have seen.</p>
+
+<span class="sl-chip">nested loops O(n²)</span><span class="sl-chip">hash map O(n)</span>
+
+<PythonExecution
+  layout="side"
+  mode="TASK"
+  task="Two-sum: nested loops vs. hash map"
+  description="The target is unreachable, so both versions scan everything."
+  code={twoSum}
+  benchmark={{ startN: 100, step: 300, maxN: 3000, generator: twoSumBenchmark }}
+  storageKey="complexity-slides-two-sum-v1"
+/>

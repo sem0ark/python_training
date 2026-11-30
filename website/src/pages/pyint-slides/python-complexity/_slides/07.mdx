@@ -1,0 +1,40 @@
+### Space complexity and estimating efficiency
+
+<p class="sl-lead">Time counts **steps**. Space counts what is **alive at once**.</p>
+
+<div class="sl-split">
+<div>
+
+| Code                               | Time     | Extra space  |
+| ---------------------------------- | -------- | ------------ |
+| `total += x`                       | $O(n)$   | $O(1)$       |
+| `out.append(x)`                    | $O(n)$   | $O(n)$       |
+| `[(a, b) for a in xs for b in xs]` | $O(n^2)$ | $O(n^2)$     |
+| recursion of depth $d$             | -        | $O(d)$ stack |
+
+</div>
+<div>
+
+| Input size    | Max. allowed complexity |
+| ------------- | ----------------------- |
+| $n \leq 10$   | $O(n!)$                 |
+| $n \leq 20$   | $O(2^n)$                |
+| $n \leq 500$  | $O(n^3)$                |
+| $n \leq 5000$ | $O(n^2)$                |
+| $n \leq 10^6$ | $O(n\log n)$ or $O(n)$  |
+| Huge          | $O(1)$ or $O(\log n)$   |
+
+</div>
+</div>
+
+<div class="sl-split">
+<ul class="sl-points">
+  <li>Same Big O rules for space. Same time can mean very different space.</li>
+  <li>Trade-off: spend memory to save time, or the reverse.</li>
+</ul>
+<div class="sl-panel warn">
+
+**NB!** Complexity is an estimate. Constant factors still matter.
+
+</div>
+</div>

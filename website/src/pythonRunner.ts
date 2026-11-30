@@ -21,6 +21,7 @@ export class PythonRunner {
     input: string | unknown[] = "",
     timeoutMs = 3000,
     entrypoint?: string,
+    measureMemory = false,
   ): Promise<RunResponse> {
     return new Promise<RunResponse>((resolve) => {
       const id = crypto.randomUUID();
@@ -45,7 +46,13 @@ export class PythonRunner {
       };
       worker.addEventListener("message", handleMessage);
       const payload: RunRequest = Array.isArray(input)
-        ? { id, code, inputs: input, entrypoint }
+        ? {
+            id,
+            code,
+            inputs: input,
+            entrypoint,
+            ...(measureMemory ? { measureMemory } : {}),
+          }
         : { id, code, stdin: input };
       worker.postMessage(payload);
     });

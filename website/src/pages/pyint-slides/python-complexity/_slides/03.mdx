@@ -1,0 +1,36 @@
+import BoundPanel from "../../../../components/slides/BoundPanel.astro";
+import BigODrag from "../../../../components/slides/BigODrag.astro";
+
+## Level 1: Theoretical complexity
+
+### Big O, Big Ω, Big Θ
+
+<div class="sl-bounds">
+<div>
+
+#### Big Ω - lower bound
+
+<BoundPanel kind="Omega" />
+
+$$\Omega(g(n)) = f(n) \\ \implies (\exists c, n_0)(\forall n > n_0)(cg(n) \leq f(n))$$
+
+</div>
+<div>
+
+#### Big O - upper bound
+
+<BoundPanel kind="O" />
+
+$$O(g(n)) = f(n) \\ \implies (\exists c, n_0)(\forall n > n_0)(cg(n) \geq f(n))$$
+
+</div>
+<div>
+
+#### Big Θ - tight bound
+
+<BoundPanel kind="Theta" />
+
+$$\Theta(g(n)) = f(n) \implies \\ (\exists c_1, c_2, n_0)(\forall n > n_0)(c_1g(n) \leq f(n) \leq c_2g(n))$$
+
+</div>
+</div>

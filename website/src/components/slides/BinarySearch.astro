@@ -1,0 +1,47 @@
+---
+const remaining = [100, 50, 25, 13, 7, 4, 2, 1];
+const W = 480;
+const rowHeight = 30;
+const left = 70;
+const barMax = W - left - 20;
+const H = remaining.length * rowHeight + 10;
+---
+
+<figure class="sl-figure">
+  <svg
+    viewBox={`0 0 ${W} ${H}`}
+    role="img"
+    aria-label="Range of candidates halves after every guess"
+  >
+    {
+      remaining.map((count, index) => (
+        <g>
+          <text
+            class="svg-label"
+            x={left - 8}
+            y={index * rowHeight + 22}
+            text-anchor="end"
+          >
+            {index === 0 ? "start" : `guess ${index}`}
+          </text>
+          <rect
+            class="svg-bar c3"
+            x={left}
+            y={index * rowHeight + 6}
+            width={(count / 100) * barMax}
+            height={rowHeight - 8}
+            rx="4"
+          />
+          <text
+            class="svg-bar-text"
+            x={left + (count / 100) * barMax + 6}
+            y={index * rowHeight + 22}
+          >
+            {count}
+          </text>
+        </g>
+      ))
+    }
+  </svg>
+  <figcaption>Candidates left out of 100: 7 guesses are enough</figcaption>
+</figure>

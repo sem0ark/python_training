@@ -1,0 +1,111 @@
+---
+import "../styles/global.css";
+import "katex/dist/katex.min.css";
+
+interface Props {
+  current: number;
+  total: number;
+  deckPath: string;
+  title?: string;
+}
+
+const { current, total, deckPath, title = "Python Intermediate" } = Astro.props;
+const previous = current > 1 ? `${deckPath}/${current - 1}` : undefined;
+const next = current < total ? `${deckPath}/${current + 1}` : undefined;
+---
+
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>{title} - Slide {current}</title>
+    <style is:global>
+      :root {
+        color-scheme: light;
+      }
+      body {
+        margin: 0;
+        min-width: 320px;
+        background: #fff;
+        color: #1f2937;
+      }
+      .slide-container {
+        display: flex;
+        flex-direction: column;
+        box-sizing: border-box;
+        height: calc(100vh - 20px);
+        overflow-y: auto;
+        padding: 3rem 1.5rem;
+      }
+      .slide-content {
+        width: min(1200px, 100%);
+        margin: auto;
+      }
+      .slide-content pre {
+        overflow-x: auto;
+      }
+      .slide-navigation {
+        box-sizing: border-box;
+        position: fixed;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        z-index: 10;
+        height: 20px;
+        min-height: 20px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.75rem;
+        border-top: 1px solid #e5e7eb;
+        background: rgba(255, 255, 255, 0.96);
+        font-size: 0.7rem;
+      }
+      .slide-navigation a {
+        color: #2563eb;
+        text-decoration: none;
+      }
+      .slide-navigation a:hover {
+        text-decoration: underline;
+      }
+      .slide-navigation a.disabled {
+        pointer-events: none;
+        opacity: 0.35;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="slide-container">
+      <div class="slide-content prose prose-neutral max-w-none">
+        <slot />
+      </div>
+    </main>
+    <nav class="slide-navigation" aria-label="Slide position">
+      <a class:list={{ disabled: !previous }} href={previous ?? "#"}>Previous</a
+      >
+      <span>{current} / {total}</span>
+      <a class:list={{ disabled: !next }} href={next ?? "#"}>Next</a>
+    </nav>
+    <script>
+      document.addEventListener("keydown", (event) => {
+        if (
+          event.target instanceof HTMLInputElement ||
+          event.target instanceof HTMLTextAreaElement
+        )
+          return;
+        const link =
+          event.key === "ArrowLeft"
+            ? document.querySelector<HTMLAnchorElement>(
+                ".slide-navigation a:first-child",
+              )
+            : event.key === "ArrowRight" || event.key === " "
+              ? document.querySelector<HTMLAnchorElement>(
+                  ".slide-navigation a:last-child",
+                )
+              : null;
+        if (link?.getAttribute("href") && link.getAttribute("href") !== "#")
+          window.location.href = link.href;
+      });
+    </script>
+  </body>
+</html>

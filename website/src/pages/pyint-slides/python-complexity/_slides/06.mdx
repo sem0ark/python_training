@@ -1,0 +1,48 @@
+import GrowthExplorer from "../../../../components/slides/GrowthExplorer.astro";
+
+### Complexity classes and reading loops
+
+<div class="sl-split">
+<div>
+
+| Time          | Meaning                     | Example                   |
+| ------------- | --------------------------- | ------------------------- |
+| $O(1)$        | Independent of input size   | Direct formula            |
+| $O(\log n)$   | Halves input every step     | Binary search             |
+| $O(\sqrt{n})$ | Between $\log n$ and $n$    | Primality check           |
+| $O(n)$        | One pass over the input     | Min/max of an array       |
+| $O(n \log n)$ | Sorting, or $\log n$ per op | Quicksort, merge sort     |
+| $O(n^2)$      | Two nested loops            | Bubble sort               |
+| $O(n^3)$      | Three nested loops          | Floyd's graph algorithm   |
+| $O(2^n)$      | All subsets                 | Naive recursive Fibonacci |
+| $O(n!)$       | All permutations            | Generating all orderings  |
+
+</div>
+<GrowthExplorer />
+</div>
+
+<div class="sl-split">
+<div>
+
+```python
+for i in range(n): ...       # O(n)
+
+for i in range(n):           # O(n²)
+    for j in range(n): ...
+
+for i in range(n):           # O(n²), triangular
+    for j in range(i, n): ...
+
+for i in range(n):           # O(n·k)
+    for j in range(k): ...
+```
+
+</div>
+<div class="sl-panel">
+
+Consecutive phases: the **largest phase** sets the total.
+
+Independent variables stay separate: $O(n \cdot k)$.
+
+</div>
+</div>

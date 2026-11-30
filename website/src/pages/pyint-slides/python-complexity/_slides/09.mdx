@@ -1,0 +1,16 @@
+import BinarySearch from "../../../../components/slides/BinarySearch.astro";
+import PythonExecution from "../../../../components/PythonExecution.astro";
+import search from "../examples/search.py?raw";
+import searchBenchmark from "../examples/search_benchmark.py?raw";
+
+### Binary search: $O(\log n)$ vs. $O(n)$
+
+<PythonExecution
+  layout="side"
+  mode="TASK"
+  task="Binary search vs. linear scan"
+  description="BinaryCompare binary search with a linear scan on the same sorted inputs."
+  code={search}
+  benchmark={{ startN: 100, step: 1000, maxN: 500000, generator: searchBenchmark }}
+  storageKey="complexity-slides-search-v1"
+/>

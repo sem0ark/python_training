@@ -1,0 +1,38 @@
+import PythonExecution from "../../../../components/PythonExecution.astro";
+import duplicates from "../examples/duplicates.py?raw";
+import duplicatesBenchmark from "../examples/duplicates_benchmark.py?raw";
+import fibonacci from "../examples/fibonacci.py?raw";
+import fibonacciBenchmark from "../examples/fibonacci_benchmark.py?raw";
+import lookup from "../examples/lookup.py?raw";
+import lookupBenchmark from "../examples/lookup_benchmark.py?raw";
+import matrix from "../examples/matrix.py?raw";
+import matrixBenchmark from "../examples/matrix_benchmark.py?raw";
+import membership from "../examples/membership.py?raw";
+import membershipBenchmark from "../examples/membership_benchmark.py?raw";
+import objectCreation from "../examples/object_creation.py?raw";
+import objectCreationBenchmark from "../examples/object_creation_benchmark.py?raw";
+import permutations from "../examples/permutations.py?raw";
+import permutationsBenchmark from "../examples/permutations_benchmark.py?raw";
+import prime from "../examples/prime.py?raw";
+import primeBenchmark from "../examples/prime_benchmark.py?raw";
+import search from "../examples/search.py?raw";
+import searchBenchmark from "../examples/search_benchmark.py?raw";
+import sorting from "../examples/sorting.py?raw";
+import sortingBenchmark from "../examples/sorting_benchmark.py?raw";
+import stringBuilding from "../examples/string_building.py?raw";
+import stringBuildingBenchmark from "../examples/string_building_benchmark.py?raw";
+import structures from "../examples/structures.py?raw";
+
+## Only bother if you actually need it
+
+Often just computing something directly is enough, in case there is no glaring complexity over O(n), it is usually does not require optimization.
+
+If you really need to optimize something, always consider isolating and profiling the piece of code to be optimized to understand _what actually causes a regression_.
+
+Code profilers can help there:
+
+- [StackOverflow](https://stackoverflow.com/questions/582336/how-do-i-profile-a-python-script)
+- [Built-in cProfile](https://docs.python.org/3/library/profile.html#module-cProfile) - quite annoying and not very pleasant to use, but can help.
+- I have used [viztracer](https://github.com/gaogaotiantian/viztracer) multiple times, but it requires to fiddling with code isolation to catch the issue as context window is rather small.
+
+You, basically, should _never roll your own data structure implementation_, as it often leads to strange bugs or problems with maintenance, just ask LLM or check GitHub if there is already some implemented.

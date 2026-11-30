@@ -1,0 +1,37 @@
+## Choosing the right data structure
+
+### List, set, dict and beyond
+
+<div class="sl-split">
+<div>
+
+| Operation           | `list`   | `set`  | `dict` |
+| ------------------- | -------- | ------ | ------ |
+| Access by index/key | $O(1)$   | -      | $O(1)$ |
+| Add                 | $O(1)$\* | $O(1)$ | $O(1)$ |
+| Membership `in`     | $O(n)$   | $O(1)$ | $O(1)$ |
+| Insert/delete mid   | $O(n)$   | $O(1)$ | $O(1)$ |
+
+</div>
+<div>
+
+<div class="sl-panel">
+
+**`list`**: a dynamic array. Contiguous, fast access; resizing may copy it all. \*Amortized.
+
+</div>
+
+<div class="sl-panel warn" style="margin-top: 0.75rem">
+
+**`set`, `dict`**: hash tables. Average $O(1)$; worst case $O(n)$ when keys collide.
+
+</div>
+
+</div>
+</div>
+
+<ul class="sl-points">
+  <li>**Graph**: matrix $O(V^2)$ space, list $O(V+E)$. **Tree**: $O(\log n)$ search when balanced.</li>
+  <li>**Heap**: min or max at the root. **Union-Find**: track and merge groups.</li>
+  <li>Few elements: default to a hash table. Large or persistent data: use database indexes.</li>
+</ul>

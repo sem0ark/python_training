@@ -1,0 +1,24 @@
+import PythonExecution from "../../../../components/PythonExecution.astro";
+import quickVsTimsort from "../examples/quick_vs_timsort.py?raw";
+import quickVsTimsortBenchmark from "../examples/quick_vs_timsort_benchmark.py?raw";
+
+### Built-ins beat hand-rolled code
+
+<div class="sl-split">
+<ul class="sl-points">
+  <li>`sorted()` and `.sort()` use **Timsort** - hybrid merge/insertion sort C library.</li>
+  <li>A hand-written quicksort is also $O(n \log n)$ on average.</li>
+  <li>Interpreted bytecode carries overhead that compiled C does not.</li>
+</ul>
+<div class="sl-panel">Same Big O class does not mean same wall-clock time.</div>
+</div>
+
+<PythonExecution
+  layout="side"
+  mode="TASK"
+  task="Python quicksort vs. Timsort"
+  description="Same complexity class, very different constant factor."
+  code={quickVsTimsort}
+  benchmark={{ startN: 1000, step: 5000, maxN: 50000, generator: quickVsTimsortBenchmark }}
+  storageKey="complexity-slides-quick-timsort-v1"
+/>

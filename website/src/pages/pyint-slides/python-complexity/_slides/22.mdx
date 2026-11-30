@@ -1,0 +1,19 @@
+import PythonExecution from "../../../../components/PythonExecution.astro";
+import permutations from "../examples/permutations.py?raw";
+import permutationsBenchmark from "../examples/permutations_benchmark.py?raw";
+
+### Permutations: $O(n!)$
+
+<p class="sl-lead">There are $n!$ results, so there is $n!$ work.</p>
+
+<span class="sl-chip">O(n!)</span>
+
+<PythonExecution
+  layout="side"
+  mode="TASK"
+  task="Generate permutations"
+  description="Measure how quickly generating every permutation becomes impractical."
+  code={permutations}
+  benchmark={{ startN: 3, step: 1, maxN: 9, generator: permutationsBenchmark }}
+  storageKey="complexity-slides-permutations-v1"
+/>
