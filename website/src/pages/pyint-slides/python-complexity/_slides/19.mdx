@@ -1,6 +1,5 @@
-## Conclusion: the pragmatic engineer
+## Conclusion: be pragmatic
 
-### Optimization philosophy and workflow
 
 <div class="sl-split">
 <div>
@@ -33,7 +32,7 @@
 
 **Where to dig next**
 
-- **Other data structures**: graph (matrix $O(V^2)$ space, list $O(V+E)$), balanced trees ($O(\log n)$ search), heap (min or max at the root), union-find (track and merge groups).
+- **Other data structures**: graph (matrix, adjacency list), balanced trees for search, heap (min/max), union-find.
 - **Databases**: for large or persistent data, rely on your database's indexes instead of hand-rolled structures. For few elements, default to a hash table.
 - **The GIL**: why `threading` may not speed up CPU-bound code, and what `multiprocessing` costs in memory per worker.
 - **Garbage collection**: latency spikes from cleaning large object graphs, unrelated to complexity.

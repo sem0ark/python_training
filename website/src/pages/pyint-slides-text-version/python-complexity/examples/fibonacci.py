@@ -9,3 +9,16 @@ def task_iterative_fibonacci(n):
     for _ in range(n):
         previous, current = current, previous + current
     return previous
+
+
+def task_memoized_fibonacci(n):
+    cache = {}
+
+    def fib(k):
+        if k < 2:
+            return k
+        if k not in cache:
+            cache[k] = fib(k - 1) + fib(k - 2)
+        return cache[k]
+
+    return fib(n)

@@ -1,0 +1,630 @@
+---
+layout: ../../../layouts/LectureLayout.astro
+title: Python Complexity (text version)
+---
+
+import Callout from "../../../components/Callout.astro";
+import PythonExecution from "../../../components/PythonExecution.astro";
+import countPrimes from "./examples/count_primes.py?raw";
+import countPrimesBenchmark from "./examples/count_primes_benchmark.py?raw";
+import fastPower from "./examples/fast_power.py?raw";
+import fastPowerBenchmark from "./examples/fast_power_benchmark.py?raw";
+import fibonacci from "./examples/fibonacci.py?raw";
+import fibonacciBenchmark from "./examples/fibonacci_benchmark.py?raw";
+import matrix from "./examples/matrix.py?raw";
+import matrixBenchmark from "./examples/matrix_benchmark.py?raw";
+import maxSubarray from "./examples/max_subarray.py?raw";
+import maxSubarrayBenchmark from "./examples/max_subarray_benchmark.py?raw";
+import membership from "./examples/membership.py?raw";
+import membershipBenchmark from "./examples/membership_benchmark.py?raw";
+import objectCreation from "./examples/object_creation.py?raw";
+import objectCreationBenchmark from "./examples/object_creation_benchmark.py?raw";
+import orders from "./examples/orders.py?raw";
+import ordersBenchmark from "./examples/orders_benchmark.py?raw";
+import permutations from "./examples/permutations.py?raw";
+import permutationsBenchmark from "./examples/permutations_benchmark.py?raw";
+import prime from "./examples/prime.py?raw";
+import primeBenchmark from "./examples/prime_benchmark.py?raw";
+import quickVsTimsort from "./examples/quick_vs_timsort.py?raw";
+import quickVsTimsortBenchmark from "./examples/quick_vs_timsort_benchmark.py?raw";
+import search from "./examples/search.py?raw";
+import searchBenchmark from "./examples/search_benchmark.py?raw";
+import smallSorts from "./examples/small_sorts.py?raw";
+import smallSortsBenchmark from "./examples/small_sorts_benchmark.py?raw";
+import stringBuilding from "./examples/string_building.py?raw";
+import stringBuildingBenchmark from "./examples/string_building_benchmark.py?raw";
+import sumFormula from "./examples/sum_formula.py?raw";
+import sumFormulaBenchmark from "./examples/sum_formula_benchmark.py?raw";
+import taskDedupe from "./examples/task_dedupe.py?raw";
+import taskDedupeBenchmark from "./examples/task_dedupe_benchmark.py?raw";
+import taskMostFrequent from "./examples/task_most_frequent.py?raw";
+import taskMostFrequentBenchmark from "./examples/task_most_frequent_benchmark.py?raw";
+import twoSum from "./examples/two_sum.py?raw";
+import twoSumBenchmark from "./examples/two_sum_benchmark.py?raw";
+
+# 02: Overview of algorithms
+
+## From Big O theory to Python reality
+
+Performance has many perspectives. Here it is analyzed through a single lens: **single-CPU time** and **RAM consumed**, no multicore parallelism. Everything is measured live with the in-browser Python runner, so the graphs below are real, not idealized.
+
+Performance behaves like an _iceberg_ with three levels of visibility:
+
+1. **Theory** -> Big O notation (for time _and_ memory), the smooth mathematical curves from textbooks.
+2. **Language** -> how Python executes those operations, including hidden costs and internal optimizations.
+3. **Environment** -> how the OS, container limits and hardware impose a performance ceiling independent of the code.
+
+_Time is what you see first. Memory is what bites later._
+
+Further reading: [Competitive Programming Cookbook by Antti Laaksonen](https://cses.fi/book/book.pdf) and the [CSES Problem Set](https://cses.fi/problemset/), which this lecture uses as a base.
+
+## Level 1: Theoretical complexity
+
+### Notation and reference tables
+
+_Big O_ ($O$) -> dominant term of the algorithm's complexity, an upper bound on growth.
+
+$$O(g(n)) = f(n) \implies (\exists c, n_0 \in \mathbb{R})(\forall n > n_0)(cg(n) \geq f(n))$$
+
+-> $g(n)$ is an upper bound of $f(n)$ past some $n_0$. EX: $f(n) = \frac{1}{2}n^2 + 3n + 4$ exceeds $n^2$ for small $n$, but with $c = 1$ stays below it for all $n > 3 + \sqrt{17} \approx 7.1$ -> $f(n) = O(n^2)$.
+
+_Big Omega_ ($\Omega$) -> lower bound on growth.
+
+$$\Omega(g(n)) = f(n) \implies (\exists c, n_0 \in \mathbb{R})(\forall n > n_0)(cg(n) \leq f(n))$$
+
+_Big Theta_ ($\Theta$) -> tight approximation, bounds growth from both sides.
+
+$$\Theta(g(n)) = f(n) \implies (\exists c_1, c_2, n_0 \in \mathbb{R})(\forall n > n_0)(c_1g(n) \leq f(n) \leq c_2g(n))$$
+
+Properties used to simplify expressions:
+
+1. $O(cf(n)) = O(f(n))$ - constant multipliers are dropped.
+2. $O(f(n)) < O(h(n)) \implies O(f(n) + h(n)) = O(h(n))$ - only the dominant term survives.
+3. $O(f(n)h(n)) = O(f(n)) \cdot O(h(n))$ - nested work multiplies.
+
+An algorithm is _polynomial_ if its time complexity is at most $O(n^k)$ for constant $k$; small $k$ is considered efficient. _NP-hard problem_ -> problem with no known polynomial-time solution.
+
+#### Big O is not Big Θ: prime checking
+
+Trial division tests divisors only up to $\sqrt{n}$, since a larger factor always has a smaller partner.
+
+- _Worst case_ is $O(\sqrt{n})$ -> a prime survives every divisor up to $\sqrt{n}$.
+- _Best case_ is $\Omega(1)$ -> an even number exits at once.
+- Runtime depends on _which_ number is tested, not only its size -> no single $g(n)$ bounds it from both sides, so there is no $\Theta$ for "prime checking" in general.
+
+Expect a noisy chart: early exits are mixed in between full loops.
+
+<PythonExecution
+  mode="TASK"
+  task="Square-root prime checking"
+  description="Candidates of growing size: some exit early, primes run the full loop."
+  code={prime}
+  benchmark={{ startN: 100, step: 1000, maxN: 100000, generator: primeBenchmark }}
+  storageKey="lecture-complexity-prime-v1"
+/>
+
+#### Complexity classes
+
+| Time          | Description                                 | Example                   |
+| ------------- | ------------------------------------------- | ------------------------- |
+| $O(1)$        | Independent of input size                   | Direct formula            |
+| $O(\log n)$   | Often halves input at each step             | Binary search             |
+| $O(\sqrt{n})$ | Slower than $\log n$, faster than $n$       | Primality check           |
+| $O(n)$        | Passes through input once                   | Min/max of an array       |
+| $O(n \log n)$ | Sorts input, or every op. takes $O(\log n)$ | Quicksort / merge sort    |
+| $O(n^2)$      | Often two nested loops                      | Bubble sort               |
+| $O(n^3)$      | Often three nested loops                    | Floyd's graph algorithm   |
+| $O(2^n)$      | Iterates all subsets                        | Naive recursive Fibonacci |
+| $O(n!)$       | Iterates all permutations                   | Generating all orderings  |
+
+Reading complexity directly from loop structure:
+
+```python
+for i in range(n): ...        # O(n)
+
+for i in range(n):            # O(n^2)
+    for j in range(n): ...
+
+for i in range(n):            # still O(n^2) - triangular iteration
+    for j in range(i, n): ...
+
+for i in range(n):            # O(n * k) - independent variables stay separate
+    for j in range(k): ...
+```
+
+If an algorithm consists of consecutive phases, _total complexity equals the largest complexity of any single phase_.
+
+#### Space complexity
+
+The same notation describes memory. _Time counts steps, space counts what is alive at once._
+
+| Code                               | Time     | Extra space  |
+| ---------------------------------- | -------- | ------------ |
+| `total += x`                       | $O(n)$   | $O(1)$       |
+| `out.append(x)`                    | $O(n)$   | $O(n)$       |
+| `[(a, b) for a in xs for b in xs]` | $O(n^2)$ | $O(n^2)$     |
+| recursion of depth $d$             | -        | $O(d)$ stack |
+
+- Same Big O rules apply; the same time complexity can mean very different space.
+- Trade-off -> spend memory to save time, or the reverse.
+- Benchmarks below have a **Time / Memory** switch to measure both.
+
+#### _Estimating efficiency_
+
+| Input Size    | Required time complexity |
+| ------------- | ------------------------ |
+| $n \leq 10$   | $O(n!)$                  |
+| $n \leq 20$   | $O(2^n)$                 |
+| $n \leq 500$  | $O(n^3)$                 |
+| $n \leq 5000$ | $O(n^2)$                 |
+| $n \leq 10^6$ | $O(n\log n)$ or $O(n)$   |
+| $\text{Huge}$ | $O(1)$ or $O(\log n)$    |
+
+_NB!_ Complexity is an estimate only - constant factors still matter in practice, as the next two levels show.
+
+### Growth visualized
+
+<Callout type="example" title="Wall-clock time: loop vs. formula">
+
+Summing 1 to $n$ with a loop has wall-clock time that scales directly with $n$ - doubling $n$ roughly doubles the measured time, the signature of _O(n)_. Gauss's formula $n(n+1)/2$ gives the same result in a fixed number of operations, so time stays flat -> _O(1)_.
+
+_NB!_ $O(1)$ does not mean "instant", only that runtime does not grow with input size; an $O(1)$ algorithm can still take minutes depending on what it does.
+
+</Callout>
+
+<PythonExecution
+  mode="TASK"
+  task="Loop sum vs. Gauss formula"
+  description="Compare an O(n) loop with the O(1) closed-form formula."
+  code={sumFormula}
+  benchmark={{ startN: 1000, step: 100000, maxN: 1000000, generator: sumFormulaBenchmark }}
+  storageKey="lecture-complexity-sum-formula-v1"
+/>
+
+<Callout type="example" title="Binary search guessing game: O(log n)">
+
+Guessing a number between 1 and 100 by always picking the midpoint (starting at 50) and eliminating half of the remaining range per answer needs at most 7 guesses. A number between 1 and 1 billion needs at most 31 -> _logarithmic growth is extremely slow_ compared to linear or quadratic growth.
+
+</Callout>
+
+<PythonExecution
+  mode="TASK"
+  task="Binary search vs. linear scan"
+  description="Compare binary search with a linear scan on the same sorted inputs."
+  code={search}
+  benchmark={{ startN: 100, step: 1000, maxN: 500000, generator: searchBenchmark }}
+  storageKey="lecture-complexity-search-v1"
+/>
+
+<Callout type="example" title="Bubble sort: O(n^2)">
+
+Bubble sort repeatedly scans an array, swapping adjacent out-of-order elements, and stops once a full pass makes zero swaps. An already-sorted array finishes in one pass ($O(n)$), but a reverse-sorted array needs $n$ full passes -> $n \times n$ operations. Worst case is reported by convention, so bubble sort is _quadratic_, $O(n^2)$.
+
+</Callout>
+
+The simplification rule (1) above explains why a function needing ~20 fixed steps is written $O(1)$, never $O(20)$: Big O communicates _growth_, not an exact operation count.
+
+#### The small-N trap
+
+<Callout type="warning" title="Crossover points between complexity classes">
+
+Plotting a constant-time $O(1)$ algorithm (fixed at, say, 20 operations) against a linear $O(n)$ one shows the $O(n)$ line starting _below_ the $O(1)$ line. For small inputs the $O(n)$ algorithm is faster in absolute terms; past the crossover point the $O(1)$ algorithm wins permanently. _Complexity class alone does not determine which implementation is faster for a bounded input size_ - the constant factor and the expected input range both matter.
+
+</Callout>
+
+A realistic case is sorting. Insertion sort is $O(n^2)$ and merge sort $O(n \log n)$, yet for small inputs the "worse" algorithm wins: no recursion, no slicing, no allocation. This is why Timsort uses insertion sort on short runs. Each point below sorts the same small list 200 times; look for the crossover.
+
+<PythonExecution
+  mode="TASK"
+  task="Insertion sort vs. merge sort on small inputs"
+  description="Each point sorts the same small list 200 times. Look for where merge sort overtakes insertion sort."
+  code={smallSorts}
+  benchmark={{ startN: 2, step: 6, maxN: 200, generator: smallSortsBenchmark }}
+  storageKey="lecture-complexity-small-sorts-v1"
+/>
+
+## Level 2: Below the waterline - Python internals
+
+### Hidden costs in everyday code
+
+_Not every operation that touches every element looks like a visible loop._ Built-in operations can hide an $O(n)$ scan behind a single line:
+
+- `target in my_list` -> hidden $O(n)$ scan.
+- `my_list.insert(0, x)` -> hidden $O(n)$ shift of every following element.
+
+The most common form is a lookup inside a loop. This loop looks linear, but every iteration scans the whole `users` list -> $O(n^2)$:
+
+```python
+for order in orders:
+    owner = next(
+        u for u in users if u.id == order.user_id
+    )  # scans the users list
+    names.append(owner.name)
+```
+
+Indexing once makes each lookup $O(1)$ and the whole join $O(n)$:
+
+```python
+by_id = {u.id: u for u in users}
+
+for order in orders:
+    owner = by_id[order.user_id]  # O(1)
+    names.append(owner.name)
+```
+
+<PythonExecution
+  mode="TASK"
+  task="Scanning users per order vs. indexing once"
+  description="Joining orders to users by scanning a list versus looking up a dict."
+  code={orders}
+  benchmark={{ startN: 100, step: 300, maxN: 3000, generator: ordersBenchmark }}
+  storageKey="lecture-complexity-orders-v1"
+/>
+
+_Built-in implementations also beat hand-rolled equivalents of the same complexity._ `sorted()` / `.sort()` use **Timsort** -> C-implemented hybrid merge/insertion sort. Interpreted bytecode carries overhead that compiled C does not, so a hand-written quicksort with the same $O(n \log n)$ average is much slower in wall-clock time.
+
+<PythonExecution
+  mode="TASK"
+  task="Python quicksort vs. Timsort"
+  description="Same complexity class, very different constant factor."
+  code={quickVsTimsort}
+  benchmark={{ startN: 1000, step: 5000, maxN: 50000, generator: quickVsTimsortBenchmark }}
+  storageKey="lecture-complexity-quick-timsort-v1"
+/>
+
+<Callout type="warning" title="String concatenation trap">
+
+Strings are immutable, so `+=` inside a loop allocates a brand-new string on every iteration and copies the existing contents.
+
+```python
+result = ""
+for char in large_char_list:
+    result += char          # O(n^2) - new string object allocated each time
+
+result = "".join(large_char_list)   # O(n) - single allocation
+```
+
+A common performance regression in backend code -> use `join` when assembling a string from many pieces.
+
+</Callout>
+
+<PythonExecution
+  mode="TASK"
+  task="String concatenation vs. join"
+  description="Compare repeated concatenation with the linear-time join."
+  code={stringBuilding}
+  benchmark={{ startN: 1000, step: 10000, maxN: 100000, generator: stringBuildingBenchmark }}
+  storageKey="lecture-complexity-string-building-v1"
+/>
+
+### Choosing the right data structure
+
+#### Daily-use structures
+
+**List** (`list`) -> ordered, duplicate-allowing collection implemented as a **dynamic array**. Contiguous memory gives fast random access, but resizing (inserting/removing mid-array) may copy the whole array.
+
+| Operation          | Time Complexity |
+| ------------------ | --------------- |
+| Access `list[i]`   | $O(1)$          |
+| Append `append`    | $O(1)$\*        |
+| Pop `pop`          | $O(1)$\*        |
+| Insert `insert`    | $O(n)$          |
+| Delete (arbitrary) | $O(n)$          |
+
+\*Amortized - occasionally $O(n)$ when the underlying array is resized. Use cases: ordered data, random access, stack behavior via `append`/`pop`.
+
+**Set** (`set`) -> unordered collection of unique elements implemented as a **hash table**, storing elements as keys with no value.
+
+| Operation       | Time Complexity |
+| --------------- | --------------- |
+| Add `add`       | $O(1)$          |
+| Remove `remove` | $O(1)$          |
+| Membership `in` | $O(1)$          |
+
+Use cases: deduplication, efficient membership checks, set algebra (`union`, `intersection`, `difference`, `symmetric_difference`).
+
+**Dict/Hashmap** (`dict`) -> maps keys to values; a hash function computes an index for each key.
+
+| Operation                  | Best Case |
+| -------------------------- | --------- |
+| Access `dict[key]`         | $O(1)$    |
+| Insert `dict[key] = value` | $O(1)$    |
+| Delete `del dict[key]`     | $O(1)$    |
+
+Average case is $O(1)$; worst case degrades to $O(n)$ when many keys hash to the same index (_collisions_, resolved via chaining or open addressing). Use cases: caching, symbol tables, JSON-like/config data.
+
+The `in` row, measured -> a list scans every item, a set hashes straight to it:
+
+<PythonExecution
+  mode="TASK"
+  task="List membership vs. set membership"
+  description="Search for a missing value to compare scanning with hashing."
+  code={membership}
+  benchmark={{ startN: 100, step: 10000, maxN: 1000000, generator: membershipBenchmark }}
+  storageKey="lecture-complexity-membership-v1"
+/>
+
+#### Specialized structures
+
+_Relational and hierarchical structures:_
+
+- **Graph** -> nodes (vertices) connected by edges, modeling relationships. _Adjacency matrix_ costs $O(V^2)$ space (dense graphs); _adjacency list_ costs $O(V+E)$ space (sparse graphs).
+- **Tree** -> hierarchical nonlinear structure; each node has a parent and zero or more children (root/internal/leaf). A constrained subset of a graph, often implemented with child-to-parent pointers or a parent-index array.
+
+_Selection and set-operation structures:_
+
+- **Heap** -> binary tree where a _min-heap_ keeps the smallest value at the root and a _max-heap_ the largest; enables dynamic min/max selection.
+- **Union-Find** (disjoint-set) -> efficiently tracks and merges groups across many join operations, see [Wikipedia](https://en.wikipedia.org/wiki/Disjoint-set_data_structure).
+- **Search trees** -> _binary search tree_ keeps left child < parent < right child; _balanced trees_ (AVL, Red-Black) bound depth for consistent performance.
+
+| Operation | Time Complexity |
+| --------- | --------------- |
+| Search    | $O(\log n)$\*   |
+| Insert    | $O(\log n)$\*   |
+| Delete    | $O(\log n)$\*   |
+
+\*Depends on tree balance/node distribution. _R-Tree, Quad-Tree, Cube-Tree_ etc. serve geospatial/range indexing -> use specialized libraries rather than hand-rolling.
+
+_NB!_ For fast lookups over a small element count, default to a hashtable; for large/persistent datasets, rely on the indexing features of your database.
+
+### Memory shape and tradeoffs
+
+<Callout type="example" title="Generators vs. lists">
+
+A list comprehension materializes every element in memory before use; a generator expression yields one value at a time with effectively constant memory overhead.
+
+```python
+total = sum([i for i in range(1_000_000)])  # builds a full list of 1M int objects first
+total = sum(i for i in range(1_000_000))     # lazily yields one value at a time - O(1) extra memory
+```
+
+Both are $O(n)$ in time but differ sharply in _space complexity_ - a dimension Big O time analysis alone does not capture. Prefer an iterator when the values do not need to be retained.
+
+</Callout>
+
+The benchmark opens in the **Memory** view to show the difference directly.
+
+<PythonExecution
+  defaultView="memory"
+  mode="TASK"
+  task="Lazy range vs. materialized list"
+  description="The list version also retains O(n) references while it is summed."
+  code={objectCreation}
+  benchmark={{ startN: 10000, step: 100000, maxN: 1000000, generator: objectCreationBenchmark }}
+  storageKey="lecture-complexity-object-creation-v1"
+/>
+
+**Memoization** -> trades memory for time: caching intermediate results avoids redundant recomputation at the cost of additional memory.
+
+```python
+cache = {}
+
+def fib(n):
+    if n < 2:
+        return n
+    if n not in cache:
+        cache[n] = fib(n - 1) + fib(n - 2)
+    return cache[n]
+```
+
+- Plain recursion -> $O(2^n)$, recomputes the same values.
+- Memoized -> $O(n)$ time, $O(n)$ memory for the cache.
+- Iteration -> $O(n)$ time, $O(1)$ memory.
+
+Worst-case complexity of the original problem is unchanged, but speed improves - provided there is enough RAM to hold the cache, which is exactly where Level 3 constraints begin. Try the **Memory** view:
+
+<PythonExecution
+  mode="TASK"
+  task="Fibonacci: recursion, memoization, iteration"
+  description="Compare exponential recursion with a memoized and an iterative linear version."
+  code={fibonacci}
+  benchmark={{ startN: 5, step: 2, maxN: 35, generator: fibonacciBenchmark }}
+  storageKey="lecture-complexity-fibonacci-v1"
+/>
+
+### Live benchmark gallery
+
+The benchmarks above and in the gallery after the conclusion cover:
+
+#### Sub-linear and linear
+
+- **Square-root prime checking** ($O(\sqrt{n})$) -> divisors tested only up to the square root, since any larger factor pairs with a smaller one already checked.
+- **Membership testing** ($O(n)$ vs. average $O(1)$) -> missing value searched via list scan vs. hash-based set lookup.
+- **Binary search** ($O(\log n)$ vs. $O(n)$) -> halving the range on sorted data vs. a linear scan.
+
+#### Polynomial
+
+- **Scanning per item** ($O(n^2)$ vs. $O(n)$) -> lookup inside a loop vs. an index built once.
+- **Sorting** ($O(n^2)$ vs. $O(n\log n)$) -> insertion/merge sort crossover, and hand-rolled quicksort vs. Python's Timsort `sorted()`.
+- **Matrix multiplication** ($O(n^3)$ vs. approx. $O(n^{2.81})$) -> triple-nested loops vs. Strassen.
+
+#### Exponential and factorial
+
+- **Recursive Fibonacci** ($O(2^n)$ vs. $O(n)$) -> overlapping subproblems recomputed vs. memoized/iterative pass.
+- **Permutation generation** ($O(n!)$) -> impractical past roughly $n = 9$-$10$.
+
+## Level 3: The deep ocean - OS and environment
+
+### Memory pressure and the OS
+
+_Caching and memoization trade RAM for CPU time_ - but that trade has a hard ceiling once available memory runs out.
+
+<Callout type="warning" title="The performance cliff: swap space">
+
+A benchmark that scales linearly with $n$ can show a sudden ~100x latency spike once total memory use crosses the physical RAM boundary, because the OS begins paging data to disk (_swap_) - a far slower medium than RAM. _Latency is not purely a function of algorithmic complexity_; available physical memory determines whether the theoretical curve holds at all.
+
+</Callout>
+
+<Callout type="example" title="Containers and the OOM killer">
+
+A process holding a growing in-memory cache runs fine locally with abundant RAM. Inside a container capped at a fixed memory limit (e.g. a Kubernetes pod at 512Mi), the kernel's **OOM killer** terminates the process the instant it exceeds that cgroup limit - no graceful degradation, no warning, just an abrupt kill signal.
+
+</Callout>
+
+**Contiguous/large allocations** compound this risk:
+
+- A Python list requires a contiguous memory block -> resizing a large list copies the entire block, producing sudden memory and time spikes.
+- Large allocations can fail outright on fragmented memory, even when total free memory would be sufficient (EX: 10 free slots do not help if the longest free run is 3).
+
+### Hardware and runtime constraints
+
+**Cache locality** -> modern CPUs are faster than RAM and rely on L1/L2/L3 caches that prefetch contiguous memory. A Python `list` is an array of _pointers_ to scattered objects (cache-unfriendly); a NumPy array stores values in one contiguous block (cache-friendly). The same distinction is behind the cache-friendly matrix multiplication variant in the gallery.
+
+## Conclusion: the pragmatic engineer
+
+### Optimization philosophy
+
+The primary goal is a good-enough, high-quality solution delivered on time; _performance optimization usually increases the cognitive complexity of a codebase_ and should be weighed against that cost.
+
+Check whether an established library or built-in data structure already solves the problem before writing anything custom -> _never roll your own data structure_: it tends to introduce subtle bugs and long-term maintenance burden. Search GitHub or ask an LLM first.
+
+Apply optimization only once multiple distinct, realistic cases show a _noticeable and consistent_ improvement - optimizing for a single unrepresentative case is not sufficient justification.
+
+### Practical workflow
+
+1. Build the simplest correct solution first and use it to generate reference output.
+2. Benchmark that solution before considering alternatives.
+3. Compare approaches in the _actual deployment environment_ - a resource-limited Linux container behaves very differently from a developer's laptop.
+4. When hunting a regression, isolate and profile the specific piece of code instead of guessing at _what actually causes_ the slowdown.
+
+Profiling tools:
+
+- [StackOverflow: how to profile a Python script](https://stackoverflow.com/questions/582336/how-do-i-profile-a-python-script)
+- [Built-in `cProfile`](https://docs.python.org/3/library/profile.html#module-cProfile) - functional, but not pleasant to use.
+- [viztracer](https://github.com/gaogaotiantian/viztracer) - useful, but the code needs to be isolated carefully.
+
+### Where to dig next
+
+- **The GIL** -> prevents true parallel execution of CPU-bound Python threads, so `threading` may not speed up (or may slow down) CPU-bound work; `multiprocessing` sidesteps it but forks a full process per worker -> much higher memory overhead.
+- **Garbage collection** -> pauses when cleaning up large object graphs cause latency spikes unrelated to the complexity class.
+- **Other data structures and databases** -> graphs, balanced trees, heaps, union-find; indexes in databases for large or persistent data.
+
+## Algorithm gallery
+
+Each example turns a complexity class into a measurable problem. Results depend on the browser and hardware, but growth patterns remain visible. Slow implementations intentionally time out as the input grows; stop a benchmark if the range is too large.
+
+### Matrix multiplication: $O(n^3)$ vs. Strassen
+
+Three nested loops -> $O(n^3)$. Strassen's divide-and-conquer needs fewer recursive multiplications -> approximately $O(n^{2.81})$.
+
+<Callout type="warning" title="Faster on paper, slower here">
+
+Strassen's recursion, list slicing and padding add so much interpreter overhead that it loses to the naive loops at these sizes. Asymptotics only win past the crossover point.
+
+</Callout>
+
+<PythonExecution
+  mode="TASK"
+  task="Matrix multiplication"
+  description="Compare standard, cache-friendly, and Strassen multiplication."
+  code={matrix}
+  benchmark={{ startN: 5, step: 5, maxN: 40, generator: matrixBenchmark }}
+  storageKey="lecture-complexity-matrix-v1"
+/>
+
+### Permutations: $O(n!)$
+
+$n!$ results -> $n!$ work; impractical past roughly $n = 9$-$10$.
+
+<PythonExecution
+  mode="TASK"
+  task="Generate permutations"
+  description="Measure how quickly generating every permutation becomes impractical."
+  code={permutations}
+  benchmark={{ startN: 3, step: 1, maxN: 9, generator: permutationsBenchmark }}
+  storageKey="lecture-complexity-permutations-v1"
+/>
+
+### Two-sum: $O(n^2)$ vs. $O(n)$
+
+Find two items adding up to a target -> nested loops check every pair; a hash map remembers seen values, so one pass is enough.
+
+<PythonExecution
+  mode="TASK"
+  task="Two-sum: nested loops vs. hash map"
+  description="The target is unreachable, so both versions scan everything."
+  code={twoSum}
+  benchmark={{ startN: 100, step: 300, maxN: 3000, generator: twoSumBenchmark }}
+  storageKey="lecture-complexity-two-sum-v1"
+/>
+
+### Maximum subarray: $O(n^2)$ vs. $O(n)$
+
+Best sum of a contiguous run -> brute force checks every range; Kadane's algorithm keeps only the best run ending at the current element.
+
+<PythonExecution
+  mode="TASK"
+  task="Maximum subarray"
+  description="Compare checking every range with a single pass."
+  code={maxSubarray}
+  benchmark={{ startN: 100, step: 300, maxN: 3000, generator: maxSubarrayBenchmark }}
+  storageKey="lecture-complexity-max-subarray-v1"
+/>
+
+### Fast exponentiation: $O(n)$ vs. $O(\log n)$
+
+Repeated multiplication -> $n$ steps. Squaring the base and halving the exponent -> $\log n$ steps; built-in `pow(a, b, m)` does it in C.
+
+<PythonExecution
+  mode="TASK"
+  task="Modular power"
+  description="Compare repeated multiplication with exponentiation by squaring and the built-in."
+  code={fastPower}
+  benchmark={{ startN: 1000, step: 50000, maxN: 500000, generator: fastPowerBenchmark }}
+  storageKey="lecture-complexity-fast-power-v1"
+/>
+
+### Counting primes: trial division vs. sieve
+
+Trial division tests every number separately -> roughly $O(n\sqrt{n})$. The sieve of Eratosthenes crosses out multiples once -> roughly $O(n \log \log n)$.
+
+<PythonExecution
+  mode="TASK"
+  task="Counting primes"
+  description="Count the primes up to n two different ways."
+  code={countPrimes}
+  benchmark={{ startN: 1000, step: 3000, maxN: 30000, generator: countPrimesBenchmark }}
+  storageKey="lecture-complexity-count-primes-v1"
+/>
+
+### Tasks
+
+Both tasks start from a TODO stub. Implement the function in $O(n)$ in your editor, paste it back (keep exactly one `task_*` function), run the tests, then the benchmark.
+
+#### Remove duplicates, keep order
+
+The naive version hides an $O(n)$ scan per item. _Hint:_ a `set` remembers seen items in $O(1)$.
+
+<PythonExecution
+  mode="TASK"
+  task="Deduplicate in O(n)"
+  description="Return the unique items in first-seen order."
+  code={taskDedupe}
+  cases={[
+    { inputs: [[3, 1, 3, 2, 1]], expected: [3, 1, 2] },
+    { inputs: [[]], expected: [] },
+    { inputs: [[5, 5, 5]], expected: [5] },
+    { inputs: [["a", "b", "a"]], expected: ["a", "b"] },
+  ]}
+  benchmark={{ startN: 1000, step: 1000, maxN: 6000, generator: taskDedupeBenchmark }}
+  storageKey="lecture-complexity-task-dedupe-v1"
+/>
+
+#### Most frequent item
+
+Beware: `items.count` inside `max` is a hidden scan. _Hint:_ `collections.Counter` counts everything in one pass.
+
+<PythonExecution
+  mode="TASK"
+  task="Most frequent item in O(n)"
+  description="Return the item that appears most often (no ties in the tests)."
+  code={taskMostFrequent}
+  cases={[
+    { inputs: [[1, 2, 2, 3, 2]], expected: 2 },
+    { inputs: [["a", "b", "b"]], expected: "b" },
+    { inputs: [[7]], expected: 7 },
+    { inputs: [[4, 4, 9, 9, 9, 4, 9]], expected: 9 },
+  ]}
+  benchmark={{ startN: 1000, step: 1000, maxN: 5000, generator: taskMostFrequentBenchmark }}
+  storageKey="lecture-complexity-task-most-frequent-v1"
+/>
