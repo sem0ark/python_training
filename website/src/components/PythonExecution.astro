@@ -46,7 +46,7 @@ const config = JSON.stringify({
   class:list={[
     "not-prose mt-6 overflow-hidden rounded-lg border-2 border-neutral-300 bg-white",
     side &&
-      "lg:grid lg:grid-cols-2 [&_button]:px-3 [&_button]:py-0.5 [&_button]:text-xs [&_button:not([data-benchmark-view])]:rounded-md [&_button:not([data-benchmark-view])]:border-[1.5px]",
+      "lg:grid lg:grid-cols-2 [&_button]:px-2 [&_button]:text-xs [&_input]:w-16 [&_input]:px-1.5 [&_label]:gap-1",
   ]}
   data-python-execution
   data-config={config}
@@ -64,7 +64,12 @@ const config = JSON.stringify({
     >
       <Code code={code} lang="python" theme="github-light" data-code />
     </div>
-    <div class="flex flex-wrap items-center gap-3 px-4 py-3">
+    <div
+      class:list={[
+        "flex flex-wrap items-center gap-3 px-4 py-3",
+        side && "gap-2 px-3",
+      ]}
+    >
       <div class="flex flex-wrap items-center gap-2">
         <button
           data-copy-original
@@ -138,8 +143,7 @@ const config = JSON.stringify({
               role="group"
               aria-label="Benchmark view"
               class:list={[
-                "flex divide-x-[1.5px] divide-neutral-500 overflow-hidden border-neutral-500 text-sm font-bold",
-                side ? "rounded-md border-[1.5px]" : "rounded-md border-2",
+                "flex divide-x-2 divide-neutral-500 overflow-hidden rounded-md border-2 border-neutral-500 text-sm font-bold",
               ]}
             >
               <button

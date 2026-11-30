@@ -1,19 +1,30 @@
 import PythonExecution from "../../../../components/PythonExecution.astro";
-import countPrimes from "../examples/count_primes.py?raw";
-import countPrimesBenchmark from "../examples/count_primes_benchmark.py?raw";
+import dedupe from "../examples/task_dedupe.py?raw";
+import dedupeBenchmark from "../examples/task_dedupe_benchmark.py?raw";
 
-### Counting primes: trial division vs. sieve
+### Task: remove duplicates, keep order
 
-<p class="sl-lead">Cross out multiples once instead of testing every number.</p>
+<p class="sl-lead">Implement it in $O(n)$. The naive version hides an $O(n)$ scan per item.</p>
 
-<span class="sl-chip">trial division ≈ O(n√n)</span><span class="sl-chip">sieve ≈ O(n log log n)</span>
+<ol>
+  <li>Write your solution in your editor and paste it back (keep one `task_*` function).</li>
+  <li>Run the tests, then the benchmark.</li>
+</ol>
 
 <PythonExecution
   layout="side"
   mode="TASK"
-  task="Counting primes"
-  description="Count the primes up to n two different ways."
-  code={countPrimes}
-  benchmark={{ startN: 1000, step: 3000, maxN: 30000, generator: countPrimesBenchmark }}
-  storageKey="complexity-slides-count-primes-v1"
+  task="Deduplicate in O(n)"
+  description="Return the unique items in first-seen order."
+  code={dedupe}
+  cases={[
+    { inputs: [[3, 1, 3, 2, 1]], expected: [3, 1, 2] },
+    { inputs: [[]], expected: [] },
+    { inputs: [[5, 5, 5]], expected: [5] },
+    { inputs: [["a", "b", "a"]], expected: ["a", "b"] },
+  ]}
+  benchmark={{ startN: 1000, step: 1000, maxN: 6000, generator: dedupeBenchmark }}
+  storageKey="complexity-slides-task-dedupe-v1"
 />
+
+_Hint:_ a `set` remembers what you have seen in $O(1)$.

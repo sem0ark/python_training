@@ -1,39 +1,29 @@
-## Conclusion: the pragmatic engineer
+import PythonExecution from "../../../../components/PythonExecution.astro";
+import matrix from "../examples/matrix.py?raw";
+import matrixBenchmark from "../examples/matrix_benchmark.py?raw";
 
-### Optimization philosophy and workflow
+## Algorithm gallery
+
+### Matrix multiplication: $O(n^3)$ vs. Strassen
 
 <div class="sl-split">
-<div>
-
 <ul class="sl-points">
-  <li>Goal: a good-enough, high-quality solution **on time**.</li>
-  <li>Optimization raises **cognitive complexity**. Weigh it.</li>
-  <li>Use a library or built-in first. **Never roll your own data structure**.</li>
-  <li>Optimize only when several realistic cases show a **consistent** gain.</li>
+  <li>Naive: three nested loops, $O(n^3)$.</li>
+  <li>Strassen: fewer recursive multiplications, about $O(n^{2.81})$.</li>
 </ul>
-
-</div>
-<div>
-
-1. Build the simplest correct solution as reference.
-2. Benchmark it before alternatives.
-3. Compare in the **actual deployment environment**.
-4. For regressions, profile the specific code.
-
-</div>
-</div>
-
-<div class="sl-panel">
-
-**Profiling tools:** [how to profile a script](https://stackoverflow.com/questions/582336/how-do-i-profile-a-python-script), [`cProfile`](https://docs.python.org/3/library/profile.html#module-cProfile) (built in, not pleasant), [viztracer](https://github.com/gaogaotiantian/viztracer) (isolate code carefully).
-
-</div>
-
 <div class="sl-panel warn">
 
-**Where to dig next**
-
-- **The GIL**: why `threading` may not speed up CPU-bound code, and what `multiprocessing` costs in memory per worker.
-- **Garbage collection**: latency spikes from cleaning large object graphs, unrelated to complexity.
+**Faster on paper, slower here.** Strassen's recursion, list slicing and padding add so much interpreter overhead that it loses to the naive loops at these sizes. Asymptotics only win past the crossover point.
 
 </div>
+</div>
+
+<PythonExecution
+  layout="side"
+  mode="TASK"
+  task="Matrix multiplication"
+  description="Compare standard, cache-friendly, and Strassen multiplication."
+  code={matrix}
+  benchmark={{ startN: 5, step: 5, maxN: 40, generator: matrixBenchmark }}
+  storageKey="complexity-slides-matrix-v1"
+/>

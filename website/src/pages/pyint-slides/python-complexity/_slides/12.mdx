@@ -2,11 +2,39 @@ import PythonExecution from "../../../../components/PythonExecution.astro";
 import membership from "../examples/membership.py?raw";
 import membershipBenchmark from "../examples/membership_benchmark.py?raw";
 
-### Membership: $O(n)$ vs. average $O(1)$
+### Choosing the right structure: list vs. set
 
-<p class="sl-lead">A list scans every item. A set hashes straight to it.</p>
+<div class="sl-split">
+<div>
 
-<span class="sl-chip">list O(n)</span><span class="sl-chip">set O(1)</span>
+| Operation           | `list`   | `set`  | `dict` |
+| ------------------- | -------- | ------ | ------ |
+| Access by index/key | $O(1)$   | -      | $O(1)$ |
+| Add                 | $O(1)$\* | $O(1)$ | $O(1)$ |
+| Membership `in`     | $O(n)$   | $O(1)$ | $O(1)$ |
+| Insert/delete mid   | $O(n)$   | $O(1)$ | $O(1)$ |
+
+</div>
+<div>
+
+<div class="sl-panel">
+
+**`list`**: a dynamic array. Contiguous, fast access; resizing may copy it all. \*Amortized.
+
+</div>
+
+<div class="sl-panel warn">
+
+`set`, `dict`: hash tables.
+
+Average $O(1)$; worst case $O(n)$ when keys collide.
+
+</div>
+
+</div>
+</div>
+
+<p class="sl-lead">The `in` row, measured: a list scans every item, a set hashes straight to it.</p>
 
 <PythonExecution
   layout="side"

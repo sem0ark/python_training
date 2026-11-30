@@ -1,37 +1,38 @@
 import PythonExecution from "../../../../components/PythonExecution.astro";
-import objectCreation from "../examples/object_creation.py?raw";
-import objectCreationBenchmark from "../examples/object_creation_benchmark.py?raw";
+import fibonacci from "../examples/fibonacci.py?raw";
+import fibonacciBenchmark from "../examples/fibonacci_benchmark.py?raw";
 
-## Memory shape and trade-offs
-
-### Generators vs. lists
+### Memoization: memory for time
 
 <div class="sl-split">
 <div>
 
 ```python
-# builds a list of 1M ints first
-total = sum([i for i in range(1_000_000)])
+cache = {}
 
-# yields one value at a time
-total = sum(i for i in range(1_000_000))
+def fib(n):
+    if n < 2:
+        return n
+    if n not in cache:
+        cache[n] = fib(n - 1) + fib(n - 2)
+    return cache[n]
 ```
 
 </div>
 <ul class="sl-points">
-  <li>Both are $O(n)$ in time.</li>
-  <li>The list adds $O(n)$ **space**.</li>
-  <li>Big O time analysis alone misses this.</li>
+  <li>Plain recursion: $O(2^n)$, it recomputes the same values.</li>
+  <li>Memoized: $O(n)$ time, but $O(n)$ **memory** for the cache.</li>
+  <li>Iteration: $O(n)$ time, $O(1)$ memory.</li>
+  <li>Try the **Memory** view. RAM limits lead us to Level 3.</li>
 </ul>
 </div>
 
 <PythonExecution
   layout="side"
-  defaultView="memory"
   mode="TASK"
-  task="Lazy range vs. materialized list"
-  description="The list version also retains O(n) references while it is summed."
-  code={objectCreation}
-  benchmark={{ startN: 10000, step: 100000, maxN: 1000000, generator: objectCreationBenchmark }}
-  storageKey="complexity-slides-object-creation-v1"
+  task="Fibonacci: recursion, memoization, iteration"
+  description="Compare exponential recursion with a memoized and an iterative linear version."
+  code={fibonacci}
+  benchmark={{ startN: 5, step: 2, maxN: 35, generator: fibonacciBenchmark }}
+  storageKey="complexity-slides-fibonacci-v2"
 />

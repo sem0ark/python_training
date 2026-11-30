@@ -1,37 +1,37 @@
-## Choosing the right data structure
+import PythonExecution from "../../../../components/PythonExecution.astro";
+import objectCreation from "../examples/object_creation.py?raw";
+import objectCreationBenchmark from "../examples/object_creation_benchmark.py?raw";
 
-### List, set, dict and beyond
+## Memory shape and trade-offs
+
+### Generators vs. lists
 
 <div class="sl-split">
 <div>
 
-| Operation           | `list`   | `set`  | `dict` |
-| ------------------- | -------- | ------ | ------ |
-| Access by index/key | $O(1)$   | -      | $O(1)$ |
-| Add                 | $O(1)$\* | $O(1)$ | $O(1)$ |
-| Membership `in`     | $O(n)$   | $O(1)$ | $O(1)$ |
-| Insert/delete mid   | $O(n)$   | $O(1)$ | $O(1)$ |
+```python
+# builds a list of 1M ints first
+total = sum([i for i in range(1_000_000)])
+
+# yields one value at a time
+total = sum(i for i in range(1_000_000))
+```
 
 </div>
-<div>
-
-<div class="sl-panel">
-
-**`list`**: a dynamic array. Contiguous, fast access; resizing may copy it all. \*Amortized.
-
-</div>
-
-<div class="sl-panel warn" style="margin-top: 0.75rem">
-
-**`set`, `dict`**: hash tables. Average $O(1)$; worst case $O(n)$ when keys collide.
-
-</div>
-
-</div>
-</div>
-
 <ul class="sl-points">
-  <li>**Graph**: matrix $O(V^2)$ space, list $O(V+E)$. **Tree**: $O(\log n)$ search when balanced.</li>
-  <li>**Heap**: min or max at the root. **Union-Find**: track and merge groups.</li>
-  <li>Few elements: default to a hash table. Large or persistent data: use database indexes.</li>
+  <li>Both are $O(n)$ in time.</li>
+  <li>The list adds $O(n)$ **space**.</li>
+  <li>Big O time analysis alone misses this.</li>
 </ul>
+</div>
+
+<PythonExecution
+  layout="side"
+  defaultView="memory"
+  mode="TASK"
+  task="Lazy range vs. materialized list"
+  description="The list version also retains O(n) references while it is summed."
+  code={objectCreation}
+  benchmark={{ startN: 10000, step: 100000, maxN: 1000000, generator: objectCreationBenchmark }}
+  storageKey="complexity-slides-object-creation-v1"
+/>

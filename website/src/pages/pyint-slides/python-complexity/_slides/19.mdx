@@ -1,28 +1,41 @@
-import CacheLocality from "../../../../components/slides/CacheLocality.astro";
-import Fragmentation from "../../../../components/slides/Fragmentation.astro";
+## Conclusion: the pragmatic engineer
 
-### Hardware: cache locality and contiguous memory
+### Optimization philosophy and workflow
 
 <div class="sl-split">
 <div>
 
-<CacheLocality />
-
 <ul class="sl-points">
-  <li>CPUs are faster than RAM and rely on L1/L2/L3 caches that prefetch **contiguous** memory.</li>
-  <li>A Python `list` is an array of pointers to scattered objects. A NumPy array keeps values in one block.</li>
+  <li>Goal: a good-enough, high-quality solution **on time**.</li>
+  <li>Optimization raises **cognitive complexity**. Weigh it.</li>
+  <li>Use a library or built-in first. **Never roll your own data structure**.</li>
+  <li>Optimize only when several realistic cases show a **consistent** gain.</li>
 </ul>
 
 </div>
 <div>
 
-<Fragmentation />
-
-<ul class="sl-points">
-  <li>**Huge contiguous allocations** need one unbroken block.</li>
-  <li>Allocation can fail on fragmented memory even when total free memory is enough.</li>
-  <li>Growing a big list copies it all: sudden time and memory spikes.</li>
-</ul>
+1. Build the simplest correct solution as reference.
+2. Benchmark it before alternatives.
+3. Compare in the **actual deployment environment**.
+4. For regressions, profile the specific code.
 
 </div>
+</div>
+
+<div class="sl-panel">
+
+**Profiling tools:** [how to profile a script](https://stackoverflow.com/questions/582336/how-do-i-profile-a-python-script), [`cProfile`](https://docs.python.org/3/library/profile.html#module-cProfile) (built in, not pleasant), [viztracer](https://github.com/gaogaotiantian/viztracer) (isolate code carefully).
+
+</div>
+
+<div class="sl-panel warn">
+
+**Where to dig next**
+
+- **Other data structures**: graph (matrix $O(V^2)$ space, list $O(V+E)$), balanced trees ($O(\log n)$ search), heap (min or max at the root), union-find (track and merge groups).
+- **Databases**: for large or persistent data, rely on your database's indexes instead of hand-rolled structures. For few elements, default to a hash table.
+- **The GIL**: why `threading` may not speed up CPU-bound code, and what `multiprocessing` costs in memory per worker.
+- **Garbage collection**: latency spikes from cleaning large object graphs, unrelated to complexity.
+
 </div>

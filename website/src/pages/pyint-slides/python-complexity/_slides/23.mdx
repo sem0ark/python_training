@@ -1,19 +1,19 @@
 import PythonExecution from "../../../../components/PythonExecution.astro";
-import twoSum from "../examples/two_sum.py?raw";
-import twoSumBenchmark from "../examples/two_sum_benchmark.py?raw";
+import maxSubarray from "../examples/max_subarray.py?raw";
+import maxSubarrayBenchmark from "../examples/max_subarray_benchmark.py?raw";
 
-### Two-sum: $O(n^2)$ vs. $O(n)$
+### Maximum subarray: $O(n^2)$ vs. $O(n)$
 
-<p class="sl-lead">Find two items that add up to a target. Remember each value you have seen.</p>
+<p class="sl-lead">Best sum of a contiguous run. Kadane keeps only the best run ending here.</p>
 
-<span class="sl-chip">nested loops O(n²)</span><span class="sl-chip">hash map O(n)</span>
+<span class="sl-chip">brute force O(n²)</span><span class="sl-chip">Kadane O(n)</span>
 
 <PythonExecution
   layout="side"
   mode="TASK"
-  task="Two-sum: nested loops vs. hash map"
-  description="The target is unreachable, so both versions scan everything."
-  code={twoSum}
-  benchmark={{ startN: 100, step: 300, maxN: 3000, generator: twoSumBenchmark }}
-  storageKey="complexity-slides-two-sum-v1"
+  task="Maximum subarray"
+  description="Compare checking every range with a single pass."
+  code={maxSubarray}
+  benchmark={{ startN: 100, step: 300, maxN: 3000, generator: maxSubarrayBenchmark }}
+  storageKey="complexity-slides-max-subarray-v1"
 />

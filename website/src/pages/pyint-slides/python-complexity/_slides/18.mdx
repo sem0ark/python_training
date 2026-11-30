@@ -1,30 +1,27 @@
-import SwapCliff from "../../../../components/slides/SwapCliff.astro";
-import OomLimit from "../../../../components/slides/OomLimit.astro";
+import CacheLocality from "../../../../components/slides/CacheLocality.astro";
+import Fragmentation from "../../../../components/slides/Fragmentation.astro";
 
-## Level 3: The deep ocean - OS and environment
-
-### Memory pressure: swap and the OOM killer
+### Hardware: cache locality and contiguous memory
 
 <div class="sl-split">
 <div>
 
-<SwapCliff />
+<CacheLocality />
 
 <ul class="sl-points">
-  <li>Caching trades RAM for CPU time, but RAM is finite.</li>
-  <li>Past physical RAM the OS **swaps** to disk: ~100x latency jump.</li>
-  <li>Latency is not only complexity. Memory decides if the curve holds.</li>
+  <li>CPUs are faster than RAM and rely on L1/L2/L3 caches that prefetch **contiguous** memory.</li>
+  <li>A Python `list` is an array of pointers to scattered objects. A NumPy array keeps values in one block.</li>
 </ul>
 
 </div>
 <div>
 
-<OomLimit />
+<Fragmentation />
 
 <ul class="sl-points">
-  <li>Fine locally with plenty of RAM.</li>
-  <li>In a pod capped at **512MiB**, the kernel kills the process the instant it crosses the cgroup limit.</li>
-  <li>No warning, no graceful degradation.</li>
+  <li>**Huge contiguous allocations** need one unbroken block.</li>
+  <li>Allocation can fail on fragmented memory even when total free memory is enough.</li>
+  <li>Growing a big list copies it all: sudden time and memory spikes.</li>
 </ul>
 
 </div>

@@ -1,19 +1,19 @@
 import PythonExecution from "../../../../components/PythonExecution.astro";
-import fastPower from "../examples/fast_power.py?raw";
-import fastPowerBenchmark from "../examples/fast_power_benchmark.py?raw";
+import countPrimes from "../examples/count_primes.py?raw";
+import countPrimesBenchmark from "../examples/count_primes_benchmark.py?raw";
 
-### Fast exponentiation: $O(n)$ vs. $O(\log n)$
+### Counting primes: trial division vs. sieve
 
-<p class="sl-lead">Square the base and halve the exponent. `pow` does it in C.</p>
+<p class="sl-lead">Cross out multiples once instead of testing every number.</p>
 
-<span class="sl-chip">loop O(n)</span><span class="sl-chip">squaring O(log n)</span><span class="sl-chip">pow(a, b, m)</span>
+<span class="sl-chip">trial division ≈ O(n√n)</span><span class="sl-chip">sieve ≈ O(n log log n)</span>
 
 <PythonExecution
   layout="side"
   mode="TASK"
-  task="Modular power"
-  description="Compare repeated multiplication with exponentiation by squaring and the built-in."
-  code={fastPower}
-  benchmark={{ startN: 1000, step: 50000, maxN: 500000, generator: fastPowerBenchmark }}
-  storageKey="complexity-slides-fast-power-v1"
+  task="Counting primes"
+  description="Count the primes up to n two different ways."
+  code={countPrimes}
+  benchmark={{ startN: 1000, step: 3000, maxN: 30000, generator: countPrimesBenchmark }}
+  storageKey="complexity-slides-count-primes-v1"
 />

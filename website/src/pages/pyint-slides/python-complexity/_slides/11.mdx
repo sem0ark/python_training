@@ -9,6 +9,19 @@ import ordersBenchmark from "../examples/orders_benchmark.py?raw";
 <p class="sl-lead">The loop looks linear. A lookup inside it can hide an $O(n)$ scan.</p>
 
 <div class="sl-split">
+<div class="sl-panel">
+
+`target in my_list` - a hidden $O(n)$ scan.
+
+</div>
+<div class="sl-panel">
+
+`my_list.insert(0, x)` - a hidden $O(n)$ shift of every following element.
+
+</div>
+</div>
+
+<div class="sl-split">
 <div>
 
 ```python
@@ -33,19 +46,6 @@ for order in orders:
 ```
 
 <span class="sl-chip">index once: O(n)</span>
-
-</div>
-</div>
-
-<div class="sl-split">
-<div class="sl-panel">
-
-`target in my_list` - a hidden $O(n)$ scan.
-
-</div>
-<div class="sl-panel">
-
-`my_list.insert(0, x)` - a hidden $O(n)$ shift of every following element.
 
 </div>
 </div>

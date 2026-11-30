@@ -1,38 +1,31 @@
-import PythonExecution from "../../../../components/PythonExecution.astro";
-import fibonacci from "../examples/fibonacci.py?raw";
-import fibonacciBenchmark from "../examples/fibonacci_benchmark.py?raw";
+import SwapCliff from "../../../../components/slides/SwapCliff.astro";
+import OomLimit from "../../../../components/slides/OomLimit.astro";
 
-### Memoization: memory for time
+## Level 3: The deep ocean - OS and environment
+
+### Memory pressure: swap and the OOM killer
 
 <div class="sl-split">
 <div>
 
-```python
-cache = {}
+<SwapCliff />
 
-def fib(n):
-    if n < 2:
-        return n
-    if n not in cache:
-        cache[n] = fib(n - 1) + fib(n - 2)
-    return cache[n]
-```
-
-</div>
 <ul class="sl-points">
-  <li>Plain recursion: $O(2^n)$, it recomputes the same values.</li>
-  <li>Memoized: $O(n)$ time, but $O(n)$ **memory** for the cache.</li>
-  <li>Iteration: $O(n)$ time, $O(1)$ memory.</li>
-  <li>Try the **Memory** view. RAM limits lead us to Level 3.</li>
+  <li>Caching trades RAM for CPU time, but RAM is finite.</li>
+  <li>Past physical RAM the OS **swaps** to disk: ~100x latency jump.</li>
+  <li>Latency is not only complexity. Memory decides if the curve holds.</li>
 </ul>
-</div>
 
-<PythonExecution
-  layout="side"
-  mode="TASK"
-  task="Fibonacci: recursion, memoization, iteration"
-  description="Compare exponential recursion with a memoized and an iterative linear version."
-  code={fibonacci}
-  benchmark={{ startN: 5, step: 2, maxN: 35, generator: fibonacciBenchmark }}
-  storageKey="complexity-slides-fibonacci-v2"
-/>
+</div>
+<div>
+
+<OomLimit />
+
+<ul class="sl-points">
+  <li>Fine locally with plenty of RAM.</li>
+  <li>In a pod capped at **512MiB**, the kernel kills the process the instant it crosses the cgroup limit.</li>
+  <li>No warning, no graceful degradation.</li>
+</ul>
+
+</div>
+</div>
