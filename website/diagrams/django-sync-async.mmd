@@ -1,0 +1,50 @@
+sequenceDiagram
+    participant R1 as Request 1
+    participant EL as Event loop
+    participant DB as Async DB
+    participant R2 as Request 2
+
+    R1->>EL: arrives
+    activate EL
+    EL->>DB: await query (non-blocking)
+    deactivate EL
+    rect rgb(235, 245, 255)
+    Note over EL: Event loop free<br/>R1 suspended<br/>not blocking
+    R2->>EL: arrives
+    activate EL
+    EL->>R2: process R2 while R1 awaits
+    deactivate EL
+    end
+    DB-->>EL: result ready for R1
+    activate EL
+    EL-->>R1: resume R1, response sent
+    deactivate EL
+    EL-->>R2: response sent
+
+    participant R1D as Request 1 (Django)
+    participant ELD as ASGI event loop
+    participant TP1 as Worker 1
+    participant TP2 as Worker 2
+
+    R1D->>ELD: arrives
+    activate ELD
+    ELD->>TP1: hand off synchronous DRF view
+    activate TP1
+    deactivate ELD
+    rect rgb(255, 235, 235)
+    Note over TP1: Thread blocked<br/>for full DB call<br/>not released early
+    R2->>ELD: arrives
+    activate ELD
+    ELD->>TP2: hand off synchronous DRF view (own thread)
+    activate TP2
+    deactivate ELD
+    end
+    TP1-->>ELD: response ready
+    deactivate TP1
+    activate ELD
+    ELD-->>R1D: response sent
+    deactivate ELD
+    TP2-->>ELD: response ready
+    deactivate TP2
+    activate ELD
+    ELD-->>R2: response sent

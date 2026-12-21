@@ -1,0 +1,15 @@
+flowchart TD
+    C["Client"] -->|HTTP request| S["Django server"]
+    S --> U["URL resolver\nurls.py"]
+    U --> V["View or ViewSet"]
+    V --> P["Application processing\nserializer and ORM"]
+    P --> R["Response object"]
+    R -->|HTTP response| C
+
+    classDef actor fill:#f4f1ea,stroke:#3b3a36,color:#1f1e1b
+    classDef framework fill:#d9e8f5,stroke:#28536b,color:#172b36
+    classDef processing fill:#f5d98b,stroke:#8a6817,color:#342706
+    class C actor
+    class S,U,V,R framework
+    class P processing
+    linkStyle default stroke:#28536b,stroke-width:2px

@@ -1,0 +1,26 @@
+---
+import CodeExampleSlide from "../../../../components/slides/CodeExampleSlide.astro";
+---
+
+<CodeExampleSlide
+  title="Migrations make schema change reviewable"
+  description="makemigrations records the CreateModel operation; migrate applies it to the configured database."
+  code={`$ python manage.py makemigrations books
+Migrations for 'books':
+  books/migrations/0001_initial.py
+    operations = [
+        migrations.CreateModel(
+            name="Book",
+            fields=[
+                ("title", models.CharField(max_length=255)),
+                ("published_year", models.PositiveIntegerField()),
+                ("isbn", models.CharField(max_length=17, unique=True)),
+            ],
+            options={"ordering": ["id"]},
+        ),
+    ]
+
+$ python manage.py migrate`}
+  language="text"
+  highlight="1-7,9"
+/> 

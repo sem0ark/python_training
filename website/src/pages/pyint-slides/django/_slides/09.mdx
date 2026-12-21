@@ -1,0 +1,17 @@
+---
+import CodeExampleSlide from "../../../../components/slides/CodeExampleSlide.astro";
+---
+
+<CodeExampleSlide
+  title="The admin is a free interface"
+  description="Registering Book gives staff a changelist and change form for managing the model. These screenshots are captured from a real Django admin site; they are separate from the public API."
+  code={`from django.contrib import admin
+from books.models import Book
+
+admin.site.register(Book)`}
+  highlight="1-2,4"
+/>
+
+![Django admin Books changelist with seeded rows](/python_training/slides/django/django-admin-list-short.png)
+
+![Django admin Book change form](/python_training/slides/django/django-admin-edit-short.png)

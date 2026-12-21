@@ -1,0 +1,21 @@
+---
+import CodeExampleSlide from "../../../../components/slides/CodeExampleSlide.astro";
+---
+
+<CodeExampleSlide
+  title="The model defines the database shape"
+  description="Django's ORM maps this Python class to a database table. A unique ISBN becomes a database constraint as well as a validation rule."
+  code={`from django.db import models
+
+class Book(models.Model):
+    title = models.CharField(max_length=255)
+    published_year = models.PositiveIntegerField()
+    isbn = models.CharField(max_length=17, unique=True)
+
+    class Meta:
+        ordering = ["id"]
+
+    def __str__(self):
+        return self.title`}
+  highlight="3-6,8"
+/> 

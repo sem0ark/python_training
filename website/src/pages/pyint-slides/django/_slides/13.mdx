@@ -1,0 +1,11 @@
+---
+import SchemeSlide from "../../../../components/slides/SchemeSlide.astro";
+---
+
+<SchemeSlide
+  title="The DRF API pipeline"
+  src="/python_training/slides/django/api-pipeline.png"
+  alt="Django REST framework API pipeline from request to URL router and viewset action, through serializer validation and the ORM to the database, then back through serialisation to a JSON response"
+  description="Routing selects an action; validation decides whether the ORM can save; the serializer shapes the response."
+  maxHeight="78vh"
+/> 

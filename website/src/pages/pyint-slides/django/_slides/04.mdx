@@ -1,0 +1,11 @@
+# The Python web framework landscape, revisited
+
+| Dimension | Django | Flask | FastAPI |
+| --- | --- | --- | --- |
+| Philosophy | Full-stack and opinionated | Minimal and flexible | API-focused and type-hint driven |
+| Included tools | ORM, migrations, auth, admin, templates | Small core; choose extensions | Validation and OpenAPI |
+| Web interface | WSGI roots, current ASGI support | WSGI-based | ASGI-native |
+| Best fit | Content-heavy and admin systems | Small services and custom stacks | APIs and async I/O |
+| Main trade-off | Structure and coupling | More architectural responsibility | More dependency and async decisions |
+
+Django was released as open source in 2005 to make complex, database-driven websites easier to build. It was not designed for JSON APIs first; Tom Christie started DRF in 2011 to fill that growing API gap.

@@ -1,0 +1,11 @@
+---
+import SchemeSlide from "../../../../components/slides/SchemeSlide.astro";
+---
+
+<SchemeSlide
+  title="Django's full request pipeline"
+  src="/python_training/slides/django/request-pipeline.png"
+  alt="Django request pipeline from client through a WSGI or ASGI server, named middleware in order, URL resolver, view or viewset, serializer, ORM and database, then response middleware back to the client"
+  description="The request enters middleware in settings order and leaves it in reverse order."
+  maxHeight="80vh"
+/> 

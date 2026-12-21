@@ -1,0 +1,535 @@
+---
+layout: ../../../layouts/LectureLayout.astro
+title: Web development with Django
+---
+
+# Web development with Django
+
+## Contents
+
+1. Recap: what is a web application? The Django angle
+2. Recap: what does a codebase need from a framework? Django's answers
+3. The Python web framework landscape, revisited
+4. Writing idiomatic Django for APIs: features and when to use them
+5. How Django and Django REST Framework work under the hood
+6. Where to look next
+7. Wrap-up, comparison table, and Q&A
+
+This is the text version of the Django lecture. It uses Django REST Framework (DRF) for the API examples and follows the completed books demo. The examples are deliberately small enough to read in one sitting, but they use the same model, migration, serializer, viewset, router, and error handling as the complete demo.
+
+## 1. Recap: what is a web application? The Django angle
+
+The web application loop is the same one we used in the FastAPI lecture: **request, processing, response**. Django gives the processing step a conventional order. A request enters the server, passes through middleware, is matched by the URL resolver, reaches a view, and may pass through a serializer and the ORM before a response is returned.
+
+```mermaid
+flowchart LR
+    C[Client] -->|HTTP request| S[Web server]
+    S --> M[Django middleware]
+    M --> U[URL resolver]
+    U --> V[View or ViewSet]
+    V --> O[ORM and database]
+    V --> R[HTTP response]
+    R --> C
+```
+
+For an API request such as `GET /books/1`, the URL resolver selects the DRF action, the viewset obtains a `Book` instance through the ORM, the serializer converts it into primitive data, and DRF returns JSON. Django does not change what HTTP is; it supplies an integrated set of conventions for implementing the loop.
+
+## 2. Recap: what does a codebase need from a framework? Django's answers
+
+Every framework makes choices about routing, input, output, failures, concurrency, documentation, security, and tests. The following table maps the answers from the FastAPI lecture to the Django and DRF vocabulary.
+
+| Requirement | FastAPI's answer | Django's answer |
+| --- | --- | --- |
+| Routing | Decorators such as `@app.get` | `urls.py`, `path()`, and DRF routers |
+| Parsing and validation | Pydantic and type hints | Model fields, forms, and DRF serializers |
+| Serialisation | Pydantic models | Templates for HTML and DRF serializers for JSON |
+| Error handling | Exceptions and automatic `422` responses | Django exceptions and DRF's exception handler |
+| Concurrency | ASGI-native handlers | WSGI roots, with current ASGI and async support |
+| Documentation | OpenAPI generated from declarations | Manual documentation or tools such as `drf-spectacular` |
+| Security hooks | `Depends()` and middleware | Authentication, middleware, and permission classes |
+| Testability | `TestClient` | Django `TestCase` and DRF `APIClient`/`APITestCase` |
+
+The two rows labelled by DRF are the main new material today. Django can render HTML and handle forms without DRF, but DRF adds the serializer, API response, router, and permission vocabulary used by a REST API.
+
+## 3. The Python web framework landscape, revisited
+
+The basic comparison remains useful:
+
+| Dimension | Django | Flask | FastAPI |
+| --- | --- | --- | --- |
+| Core philosophy | Full-stack and opinionated | Minimal and flexible | API-focused and type-hint driven |
+| Web interface | WSGI roots, with current ASGI support | WSGI-based | ASGI-native |
+| Included tools | ORM, migrations, authentication, admin, templates | Small core; choose extensions | Validation and OpenAPI documentation |
+| Best fit | Content-heavy sites, portals, and admin systems | Small services and custom stacks | APIs, async I/O, and model serving |
+| Main trade-off | More structure and coupling | More architectural responsibility | More dependency and async decisions |
+
+### Why Django exists
+
+Django's original goal was to make complex, database-driven websites easier to build. Its design emphasises reusable and pluggable components, low coupling, rapid development, less repetition, and the principle of not repeating yourself. That history matters: Django was not originally designed as an API-only framework whose central abstraction is a JSON schema.
+
+The framework includes an ORM, migrations, authentication, templates, sessions, middleware, and an optional administration site. The admin site can inspect model metadata and generate HTML create, read, update, and delete screens. That is an excellent feature for content teams and internal tools, even when the public interface is an API.
+
+The API gap was filled by the ecosystem. Tom Christie created Django REST Framework in 2011 to address the growing need for APIs in Django projects, roughly six years after Django's open-source release in 2005. DRF adds serializers, API views, viewsets, routers, authentication integrations, permissions, pagination, throttling, and a browsable API.
+
+### Choosing a direction
+
+```mermaid
+flowchart TD
+    A[New backend: choose a path] --> B{What does the application need?}
+    B -->|HTML pages, admin, sessions, built-in auth or ORM| D[Django]
+    D --> D2[Add DRF for API endpoints]
+    B -->|API only, typed contracts and native async| F[FastAPI]
+    B -->|Existing Django or FastAPI codebase| E[Extend the existing ecosystem]
+    E --> E2[Django app: use DRF<br/>FastAPI app: stay with FastAPI]
+```
+
+This is a decision aid, not a ranking. Existing systems, team experience, operational constraints, and library support can outweigh the defaults. Today we focus on Django specifically as an API backend through DRF, while being explicit that this is a REST layer attached to a broader full-stack framework.
+
+The companion demo is available in both forms:
+
+- [Starter demo on GitHub](https://github.com/sem0ark/python_training/tree/main/26-12-20-demo-examples/django-rest-framework-demo)
+- [Completed demo on GitHub](https://github.com/sem0ark/python_training/tree/main/26-12-20-demo-examples/django-rest-framework-demo-complete)
+
+## 4. Writing idiomatic Django for APIs
+
+The examples below build a books API in stages. The completed repository uses PostgreSQL through Docker Compose, while its tests override the database with SQLite in memory. The lecture shows the important application files rather than hiding the framework behind a generator.
+
+### 4.1 Project anatomy
+
+A Django **project** is the configuration and deployment container. A Django **app** is a reusable feature module. One project can contain several apps, such as `accounts`, `billing`, and `books`.
+
+```text
+django-rest-framework-demo/
+├── manage.py
+├── config/
+│   ├── settings.py       # installed apps, middleware, database settings
+│   ├── urls.py           # root routing
+│   ├── asgi.py           # ASGI entry point
+│   └── wsgi.py           # WSGI entry point
+└── books/
+    ├── models.py         # ORM schema
+    ├── migrations/
+    │   └── 0001_initial.py
+    ├── serializers.py    # DRF validation and representation
+    ├── views.py          # views and viewsets
+    ├── urls.py           # resource routing
+    └── apps.py
+```
+
+This is the Django equivalent of moving FastAPI endpoints into a router module. The names are conventional, but they are not magic: `models.py` is ordinary Python imported by Django, and `urls.py` contains URL patterns that Django loads into its resolver.
+
+The essential setup commands for a new project are:
+
+```bash
+uv add django djangorestframework psycopg[binary]
+django-admin startproject config .
+python manage.py startapp books
+python manage.py makemigrations
+python manage.py migrate
+python manage.py runserver
+```
+
+The completed demo already contains the project files and uses `uv sync` before running `manage.py`. Its database settings come from `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_DB`, `POSTGRES_USER`, and `POSTGRES_PASSWORD`.
+
+### 4.2 Models and the ORM
+
+The model is the Python declaration of the database table:
+
+```python
+from django.db import models
+
+
+class Book(models.Model):
+    """Store the book data exposed by the CRUD API."""
+
+    title = models.CharField(max_length=255)
+    published_year = models.PositiveIntegerField()
+    isbn = models.CharField(max_length=17, unique=True)
+
+    class Meta:
+        ordering = ["id"]
+```
+
+`CharField` stores bounded text. `PositiveIntegerField` rejects negative years at the model-field level. `unique=True` adds a database uniqueness constraint, because an ISBN identifies one edition and should not be stored twice in this example. `Meta.ordering` gives queries a predictable default order.
+
+The ORM lets application code query `Book.objects` without writing SQL for ordinary operations:
+
+```python
+Book.objects.all()
+Book.objects.get(pk=1)
+Book.objects.filter(published_year__gte=2000)
+```
+
+The model is not the same thing as the public API contract. It describes persistence. The serializer in the next section decides which fields clients may send and receive.
+
+#### Migrations are versioned schema changes
+
+Run:
+
+```bash
+python manage.py makemigrations
+```
+
+The completed demo's `books/migrations/0001_initial.py` is:
+
+```python
+from django.db import migrations, models
+
+
+class Migration(migrations.Migration):
+    initial = True
+
+    dependencies = []
+
+    operations = [
+        migrations.CreateModel(
+            name="Book",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("title", models.CharField(max_length=255)),
+                ("published_year", models.PositiveIntegerField()),
+                ("isbn", models.CharField(max_length=17, unique=True)),
+            ],
+            options={"ordering": ["id"]},
+        ),
+    ]
+```
+
+`makemigrations` compares the model state with the recorded migration state and writes a reviewable operation. `migrate` applies that operation to the configured database. Keeping schema changes in source control makes a new environment reproducible and lets a team review how data changes over time. A migration is not a backup and should not be edited casually after it has been applied in shared environments.
+
+**Poll:** Why keep schema changes in reviewable files instead of applying them by hand? The useful answers are reproducibility, code review, deployment automation, and the ability to migrate several environments in a known order.
+
+### 4.3 The admin panel
+
+The admin is not the public API, but it is one of Django's most valuable built-in features. A minimal registration is:
+
+```python
+from django.contrib import admin
+
+from books.models import Book
+
+
+@admin.register(Book)
+class BookAdmin(admin.ModelAdmin):
+    list_display = ["id", "title", "published_year", "isbn"]
+    search_fields = ["title", "isbn"]
+```
+
+In a normal project, add `django.contrib.admin`, authentication, sessions, and the related middleware to `INSTALLED_APPS` and `MIDDLEWARE`, create a superuser with `python manage.py createsuperuser`, and include `path("admin/", admin.site.urls)` in the root URL configuration. Django then generates list, detail, create, edit, and delete screens from the model and admin configuration.
+
+The completed API demo intentionally keeps its settings minimal and does not include an admin module. This code is a teaching extension, not a claim that the admin is part of the exact demo.
+
+### 4.4 From model to API: serializers
+
+A DRF serializer is the boundary between Python/model objects and request or response data. `ModelSerializer` derives common fields and validators from the model, but the API can add constraints and choose an explicit public field list:
+
+```python
+from rest_framework import serializers
+
+from books.models import Book
+
+
+class BookSerializer(serializers.ModelSerializer):
+    """Validate and serialize books at the HTTP boundary."""
+
+    class Meta:
+        model = Book
+        fields = ["id", "title", "published_year", "isbn"]
+        extra_kwargs = {
+            "title": {"min_length": 1},
+            "published_year": {"min_value": 0, "max_value": 3000},
+            "isbn": {"min_length": 10, "max_length": 17},
+        }
+```
+
+The explicit `fields` list prevents an internal model field from appearing in the API by accident. `extra_kwargs` adds request validation beyond the database column definitions: a title cannot be empty, years are limited to a teaching-friendly range, and ISBNs have a bounded length. The model's unique constraint also becomes part of validation, although a concurrent database conflict still needs to be handled at save time.
+
+The normal flow is:
+
+```python
+serializer = BookSerializer(data=request.data)
+serializer.is_valid(raise_exception=True)
+book = serializer.save()
+return Response(BookSerializer(book).data)
+```
+
+`is_valid()` populates `serializer.validated_data` or raises DRF's standard validation response when `raise_exception=True`. `save()` calls `create()` or `update()` and uses the ORM through the model serializer. Serialisation in the other direction reads a model instance and exposes primitive values suitable for JSON.
+
+**Poll:** Which file owns validation logic in Django? A good answer distinguishes responsibilities: model fields and database constraints protect persistence, serializers validate the HTTP representation, and business rules may belong in a service or domain layer rather than being forced into either file.
+
+### 4.5 From serializer to endpoint: function views, viewsets, and routers
+
+Start with a function view because it makes each stage visible. This is a complete teaching example for listing and creating books:
+
+```python
+from django.db import IntegrityError
+from rest_framework import status
+from rest_framework.decorators import api_view
+from rest_framework.response import Response
+
+from books.models import Book
+from books.serializers import BookSerializer
+
+
+@api_view(["GET", "POST"])
+def book_list(request):
+    if request.method == "GET":
+        books = Book.objects.all()
+        serializer = BookSerializer(books, many=True)
+        return Response(serializer.data)
+
+    serializer = BookSerializer(data=request.data)
+    serializer.is_valid(raise_exception=True)
+    try:
+        serializer.save()
+    except IntegrityError:
+        return Response(
+            {"detail": "A book with this ISBN already exists"},
+            status=status.HTTP_409_CONFLICT,
+        )
+    return Response(serializer.data, status=status.HTTP_201_CREATED)
+```
+
+This is useful for teaching and for small, unusual endpoints. It also makes the repetition of CRUD actions obvious. A detail function view would need a second function or a path parameter and would repeat retrieve, update, and delete mechanics.
+
+For conventional CRUD, DRF's `ModelViewSet` supplies the standard actions. The completed demo uses this exact viewset and overrides only the places where it translates a database uniqueness error into a clear conflict response:
+
+```python
+from django.db import IntegrityError
+from rest_framework import status, viewsets
+from rest_framework.request import Request
+from rest_framework.response import Response
+
+from books.models import Book
+from books.serializers import BookSerializer
+
+
+class BookViewSet(viewsets.ModelViewSet):
+    """Expose the complete book CRUD workflow through REST endpoints."""
+
+    queryset = Book.objects.all()
+    serializer_class = BookSerializer
+
+    def create(
+        self,
+        request: Request,
+        *arguments: object,
+        **keyword_arguments: object,
+    ) -> Response:
+        """Create a book and translate database uniqueness errors to HTTP 409."""
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            self.perform_create(serializer)
+        except IntegrityError:
+            return Response(
+                {"detail": "A book with this ISBN already exists"},
+                status=status.HTTP_409_CONFLICT,
+            )
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+    def update(
+        self,
+        request: Request,
+        *arguments: object,
+        **keyword_arguments: object,
+    ) -> Response:
+        """Replace a book and translate database uniqueness errors to HTTP 409."""
+        partial = keyword_arguments.pop("partial", False)
+        instance = self.get_object()
+        serializer = self.get_serializer(instance, data=request.data, partial=partial)
+        serializer.is_valid(raise_exception=True)
+        try:
+            self.perform_update(serializer)
+        except IntegrityError:
+            return Response(
+                {"detail": "A book with this ISBN already exists"},
+                status=status.HTTP_409_CONFLICT,
+            )
+        return Response(serializer.data)
+```
+
+`ModelViewSet` already provides `list`, `retrieve`, `create`, `update`, `partial_update`, and `destroy`. `queryset` describes the resource and `serializer_class` connects the resource to its HTTP representation. Overriding `create` and `update` is appropriate here because the demo wants `409 Conflict` for a uniqueness race rather than allowing the raw database error to escape.
+
+The router turns the viewset actions into URL patterns:
+
+```python
+from rest_framework.routers import SimpleRouter
+
+from books.views import BookViewSet
+
+router = SimpleRouter(trailing_slash="")
+router.register("books", BookViewSet, basename="book")
+
+urlpatterns = router.urls
+```
+
+The root URL configuration includes those patterns and a health endpoint:
+
+```python
+from django.http import HttpRequest, JsonResponse
+from django.urls import include, path
+
+
+def health_check(request: HttpRequest) -> JsonResponse:
+    """Report service availability without requiring database access."""
+    return JsonResponse({"status": "ok"})
+
+
+urlpatterns = [
+    path("health", health_check, name="health"),
+    path("", include("books.urls")),
+]
+```
+
+The resulting endpoints are `GET /books`, `POST /books`, `GET /books/{book_id}`, `PUT /books/{book_id}`, and `DELETE /books/{book_id}`. The router is convenient, but it is not mysterious: it maps HTTP methods and URL shapes to named viewset actions.
+
+```mermaid
+flowchart TD
+    R[HTTP request] --> U[URL router]
+    U --> A[ViewSet action<br/>list / create / retrieve / update / destroy]
+    A --> S[Serializer.is_valid()]
+    S -->|invalid| E[400 validation response]
+    S -->|valid| O[ORM: Model.objects...]
+    O <--> D[(Database)]
+    O --> SD[Serializer(instance).data]
+    SD --> J[JSON response]
+```
+
+The separation between model and serializer is intentional. The model protects persistence; the serializer protects the public representation. This is the same boundary as a FastAPI `UserRequest` versus `UserResponse`: internal data should not automatically become external data.
+
+**Poll:** Why separate `models.py` from `serializers.py`? Consider public field selection, different input and output shapes, validation at the HTTP boundary, and keeping persistence details private.
+
+### 4.6 Permissions, briefly
+
+Authentication identifies a caller; permissions decide whether that caller may perform an action. DRF applies permission classes before the view action runs. For example:
+
+```python
+from rest_framework.permissions import IsAuthenticated
+
+
+class BookViewSet(viewsets.ModelViewSet):
+    permission_classes = [IsAuthenticated]
+    queryset = Book.objects.all()
+    serializer_class = BookSerializer
+```
+
+This snippet is a teaching extension, not part of the completed demo. The demo sets `UNAUTHENTICATED_USER` to `None` and does not configure an authentication backend, so its public CRUD endpoints can be exercised without credentials. A production application must choose an authentication mechanism, define its permission policy, protect write operations, and test failures as well as successful requests.
+
+## 5. How Django and DRF work under the hood
+
+### 5.1 The full request pipeline
+
+An HTTP request first reaches a WSGI or ASGI server such as Gunicorn, Daphne, or Uvicorn. Django then applies middleware, resolves the URL, calls the view, and sends the response back through middleware.
+
+```mermaid
+flowchart TD
+    C[Client] -->|HTTP request| S[WSGI or ASGI server]
+    S --> M1[SecurityMiddleware]
+    M1 --> M2[SessionMiddleware]
+    M2 --> M3[CommonMiddleware]
+    M3 --> M4[CsrfViewMiddleware]
+    M4 --> M5[AuthenticationMiddleware]
+    M5 --> M6[MessageMiddleware]
+    M6 --> M7[XFrameOptionsMiddleware]
+    M7 --> U[URL resolver: urls.py]
+    U --> V[View or ViewSet]
+    V --> D[DRF serializer and Django ORM]
+    D --> Q[Response object]
+    Q --> M7
+    M7 --> M6
+    M6 --> M5
+    M5 --> M4
+    M4 --> M3
+    M3 --> M2
+    M2 --> M1
+    M1 --> C
+```
+
+The middleware list above shows the conventional Django components; the completed demo intentionally configures only security, common, and CSRF middleware. Middleware is an onion: request processing enters in configured order and response processing comes out in reverse order. This makes cross-cutting concerns composable, but it also means that middleware ordering can affect behaviour.
+
+The view is only one layer. DRF turns a request body into `request.data`, the serializer validates it, the view calls the ORM, and the serializer converts the result into primitive values. Django then constructs an HTTP response and sends it back through the response phase of the middleware stack.
+
+### 5.2 Sync and async
+
+Django has WSGI roots and supports ASGI and asynchronous views. That does not make every Django or DRF operation asynchronous. The code shown in this lecture uses synchronous ORM and serializer operations. Under ASGI, synchronous work must still be arranged so that it does not block the event loop; Django can adapt synchronous views, commonly using a thread per concurrent operation.
+
+```mermaid
+flowchart LR
+    subgraph F[FastAPI: native async handler]
+        F1[Request 1] --> F2[await async I/O]
+        F2 -. yields .-> F3[Event loop handles Request 2]
+        F2 --> F4[Request 1 resumes]
+    end
+    subgraph D[Django and DRF: synchronous API code under ASGI]
+        D1[Request 1] --> D2[Thread-pool worker]
+        D2 --> D3[Sync view, serializer and ORM]
+        D4[Request 2] --> D5[Another available worker]
+    end
+```
+
+The practical distinction is not that one framework is always faster. It is that a genuinely asynchronous handler can yield during asynchronous I/O, whereas synchronous DRF code occupies its worker while it waits. `async def` around a synchronous database driver does not make that driver non-blocking.
+
+This history connects both lectures. Django core developer Andrew Godwin worked on ASGI and Django's async support. Tom Christie, who created DRF, also founded Encode and released Uvicorn, Starlette, and HTTPX. Starlette later became the foundation for FastAPI. The event-loop diagram from the FastAPI lecture and the thread-pool diagram here are chapters in the same broader Python web story.
+
+### 5.3 A modern alternative
+
+[`django-ninja`](https://django-ninja.dev/) is worth knowing when a Django project wants Pydantic-style schemas, type-hint-driven endpoints, and a more API-focused interface. It is a pointer rather than today's demo: it does not change the model, migration, admin, or deployment decisions that come with Django, and its async choices still need to match the database and other libraries in use.
+
+## 6. Where to look next
+
+Use these resources as a reading map:
+
+1. [Django's official tutorial](https://docs.djangoproject.com/en/stable/intro/tutorial01/) for projects, models, views, templates, and the admin.
+2. [Django REST Framework's tutorial](https://www.django-rest-framework.org/tutorial/quickstart/) for serializers, viewsets, routers, permissions, and the browsable API.
+3. [Django REST Framework's API guide](https://www.django-rest-framework.org/api-guide/) for authentication, pagination, throttling, filtering, and testing.
+4. [`django-ninja` documentation](https://django-ninja.dev/) for a type-hint and Pydantic-oriented Django API style.
+5. [Django's async documentation](https://docs.djangoproject.com/en/stable/topics/async/) for current async views and ORM support.
+6. [Classy DRF](https://www.cdrf.co/) and [Classy Class-Based Views](https://ccbv.co.uk/) for understanding inherited methods and extension points.
+7. [Django admin documentation](https://docs.djangoproject.com/en/stable/ref/contrib/admin/) for configuring the generated internal interface.
+
+## 7. Wrap-up, comparison, and Q&A
+
+The completed demo uses the following path:
+
+```text
+HTTP request
+  -> URL router
+  -> ModelViewSet action
+  -> BookSerializer validation
+  -> Book ORM model
+  -> PostgreSQL database
+  -> BookSerializer representation
+  -> HTTP response
+```
+
+| Feature | Django + DRF | FastAPI |
+| --- | --- | --- |
+| Validation | Class-based serializers, often model-derived | Pydantic, often type-hint-derived |
+| ORM | Django ORM included | External and optional |
+| Async | Supported, but the classic ORM and DRF style is synchronous | Native ASGI and async-first design |
+| Admin UI | Automatic and configurable | None included |
+| Authentication and permissions | Integrated Django ecosystem and DRF permission classes | Select and integrate the required components |
+| Best fit | APIs inside a larger Django application, or projects needing the admin/auth/ORM bundle | API-only, typed, async-first services |
+
+### Explicit omissions
+
+This lecture does not teach HTML templates and forms, class-based views for HTML, Django Channels or WebSockets, Celery and durable background jobs, deployment, production secrets, OAuth2 or JWT specifics, advanced filtering, pagination, throttling, caching, or a full authentication setup. Those are important topics, but including them here would obscure the model-to-serializer-to-viewset path that the demo is intended to teach.
+
+The completed demo also does not include `admin.py` or permissions. The admin and `IsAuthenticated` snippets above are deliberate teaching extensions, clearly marked so that the lecture does not imply that they are files in the repository.
+
+### Closing comparison
+
+Django's API story is a REST layer attached to a framework built for database-driven sites, newsrooms, and content management systems. Once that history is visible, models, migrations, serializers, viewsets, and routers stop looking arbitrary: they are the predictable cost and benefit of adding a structured API to a full-stack framework.
+
+For a new API-only service, FastAPI may be the simpler fit when typed contracts and native asynchronous I/O are central. For a system that needs Django's ORM, authentication, admin, templates, conventions, or an existing Django codebase, Django plus DRF can be the more economical choice. The right answer follows the application and its ecosystem, not a universal framework ranking.
+
+**Q&A prompt:** Given this history and the trade-offs, would you choose Django plus DRF or FastAPI for a brand-new API-only project, and why?
