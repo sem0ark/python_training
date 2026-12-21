@@ -48,6 +48,15 @@ The request's first line contains the method (`GET`), the path (`/users/42`), an
 
 ## The anatomy of an HTTP message
 
+```http
+POST /tasks HTTP/1.1
+Host: 127.0.0.1:8000
+Content-Type: application/json
+Content-Length: 25
+
+{"title":"Learn sockets"}
+```
+
 | Request | Response |
 | --- | --- |
 | Method: `GET`, `POST`, `PUT`, `PATCH`, `DELETE` | Status code: `200`, `404`, `422`, `500` |
