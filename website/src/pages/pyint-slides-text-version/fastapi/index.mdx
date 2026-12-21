@@ -48,6 +48,15 @@ The request's first line contains the method (`GET`), the path (`/users/42`), an
 
 ## The anatomy of an HTTP message
 
+```http
+POST /tasks HTTP/1.1
+Host: 127.0.0.1:8000
+Content-Type: application/json
+Content-Length: 25
+
+{"title":"Learn sockets"}
+```
+
 | Request | Response |
 | --- | --- |
 | Method: `GET`, `POST`, `PUT`, `PATCH`, `DELETE` | Status code: `200`, `404`, `422`, `500` |
@@ -416,6 +425,110 @@ The `UserResponse` return annotation filters the returned value to the public re
 
 </details>
 
+### Dependency injection
+
+FastAPI's dependency injection system lets a route declare shared requirements in its function signature. A dependency can provide authentication, a database session, pagination parameters, or reusable validation logic. Dependencies can also depend on other dependencies, forming a graph that FastAPI resolves before the handler runs.
+
+<details>
+<summary>Complete example: an authenticated dependency</summary>
+
+```python
+from typing import Annotated
+
+from fastapi import Depends, FastAPI, Header, HTTPException
+
+app = FastAPI()
+
+
+def get_current_user(
+    token: Annotated[str, Header()],
+) -> dict:
+    if token != "secret":
+        raise HTTPException(status_code=401, detail="Invalid token")
+    return {"username": "alice"}
+
+
+@app.get("/profile")
+def read_profile(
+    user: Annotated[dict, Depends(get_current_user)],
+):
+    return user
+```
+
+`get_current_user` is an ordinary Python function. `Depends(get_current_user)` tells FastAPI to call it before `read_profile` and pass its return value into `user`. If the dependency raises `HTTPException`, the response is returned immediately and the route handler does not run.
+
+</details>
+
+### Application lifespan
+
+Applications often need one-time startup work, such as loading configuration, opening connections, or loading a machine-learning model. They also need shutdown work, such as closing connections and releasing resources. FastAPI's lifespan context manager keeps the two sides together. Code before `yield` runs during startup; code after `yield` runs during shutdown.
+
+<details>
+<summary>Complete example: lifespan setup and cleanup</summary>
+
+```python
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+
+
+class DemoModel:
+    def close(self):
+        pass
+
+
+def load_model() -> DemoModel:
+    return DemoModel()
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    model = load_model()
+    try:
+        yield
+    finally:
+        model.close()
+
+
+app = FastAPI(lifespan=lifespan)
+```
+
+In a real application, `load_model` and `close` would manage an actual resource. The example uses a small placeholder so that the lifecycle shape is explicit. Older `startup` and `shutdown` event decorators should be replaced with lifespan for new code.
+
+</details>
+
+### Testing without a live server
+
+FastAPI's `TestClient` calls the application in-process. Tests can therefore verify routing, validation, and response serialisation without opening a real network socket or starting a separate server process.
+
+<details>
+<summary>Complete example: testing the application</summary>
+
+```python
+from fastapi.testclient import TestClient
+
+from main import app
+
+
+def test_read_item():
+    with TestClient(app) as client:
+        response = client.get("/items/5?q=blue")
+
+    assert response.status_code == 200
+    assert response.json() == {"item_id": 5, "q": "blue"}
+
+
+def test_item_id_must_be_a_number():
+    with TestClient(app) as client:
+        response = client.get("/items/abc")
+
+    assert response.status_code == 422
+```
+
+The context manager ensures that application lifespan events are handled correctly. These tests exercise the same application object used in production, while remaining fast enough to run as part of a normal test suite.
+
+</details>
+
 ### Project structure for real applications
 
 A single `main.py` is appropriate for a small demonstration. A simple next step is to organise the application by resource: each route module owns its HTTP endpoints and the schemas used by those endpoints. Larger applications may later separate reusable schemas, persistence models, configuration, and business logic when those concerns need independent modules.
@@ -539,6 +652,231 @@ The `/docs` page groups the endpoints using the router tags. `main.py` contains 
 
 </details>
 
+### Live Demo 5: A FastAPI CRUD service
+
+The final demonstration combines the earlier pieces into a small application backed by PostgreSQL. The complete project is included in the lecture source at `demo-fastapi/`.
+
+#### Task
+
+Create a Docker Compose project with a FastAPI service and a PostgreSQL service. Define a books resource with validation, persistence, and the complete CRUD flow. Focus on how the application combines route declarations, Pydantic models, dependency injection, an ORM, and a database.
+
+From the repository root, run:
+
+```bash
+cd website/src/pages/pyint-slides-text-version/fastapi/demo-fastapi
+docker compose up --build
+```
+
+Open `http://localhost:8000/docs` and try the following sequence:
+
+1. `GET /health` to confirm that the service is running.
+2. `POST /books` with `{"title":"The Pragmatic Programmer","published_year":1999,"isbn":"9780135957059"}`.
+3. `GET /books` and `GET /books/{book_id}` to retrieve the book.
+4. `PUT /books/{book_id}` to update it.
+5. `DELETE /books/{book_id}` to remove it.
+
+<details>
+<summary>Complete solution</summary>
+
+The project contains `docker-compose.yml`, `Dockerfile`, `pyproject.toml`, and `main.py`. The lock file fixes the dependency versions used by the container.
+
+#### `docker-compose.yml`
+
+```yaml
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: library
+      POSTGRES_USER: library
+      POSTGRES_PASSWORD: library
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U library -d library"]
+      interval: 2s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: .
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: library
+      POSTGRES_USER: library
+      POSTGRES_PASSWORD: library
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
+```
+
+The health check prevents the API container from starting before PostgreSQL accepts connections. The API uses the service name `db` as its database host because both containers share the Compose network.
+
+#### `main.py`: database and application setup
+
+```python
+from contextlib import asynccontextmanager
+from os import environ
+from typing import Annotated
+
+from fastapi import Depends, FastAPI, HTTPException, Response, status
+from peewee import CharField, IntegerField, IntegrityError, Model, PostgresqlDatabase
+from pydantic import BaseModel, ConfigDict, Field
+
+database = PostgresqlDatabase(
+    environ.get("POSTGRES_DB", "library"),
+    host=environ.get("POSTGRES_HOST", "localhost"),
+    port=int(environ.get("POSTGRES_PORT", "5432")),
+    user=environ.get("POSTGRES_USER", "library"),
+    password=environ.get("POSTGRES_PASSWORD", "library"),
+)
+
+
+class BaseModelORM(Model):
+    class Meta:
+        database = database
+
+
+class BookORM(BaseModelORM):
+    title = CharField(max_length=255)
+    published_year = IntegerField()
+    isbn = CharField(max_length=17, unique=True)
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    database.connect(reuse_if_open=True)
+    database.create_tables([BookORM])
+    yield
+    if not database.is_closed():
+        database.close()
+
+
+app = FastAPI(
+    title="Library Management API",
+    description="A live-demo application for managing books.",
+    version="1.0.0",
+    lifespan=lifespan,
+)
+```
+
+The ORM model describes the database table. The lifespan context manager creates that table at startup and releases the shared connection at shutdown.
+
+#### `main.py`: request and response contracts
+
+```python
+class BookInput(BaseModel):
+    title: str = Field(min_length=1, max_length=255)
+    published_year: int = Field(ge=0, le=3000)
+    isbn: str = Field(min_length=10, max_length=17)
+
+
+class BookOutput(BookInput):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+
+
+def serialize_book(book: BookORM) -> BookOutput:
+    return BookOutput.model_validate(book)
+
+
+def get_database():
+    database.connect(reuse_if_open=True)
+    try:
+        yield database
+    finally:
+        if not database.is_closed():
+            database.close()
+
+
+DbDep = Annotated[PostgresqlDatabase, Depends(get_database)]
+```
+
+`BookInput` is the client-facing request contract. `BookOutput` is a separate response contract that exposes the generated identifier. `Depends(get_database)` makes the database available to each route and guarantees cleanup after the route finishes.
+
+#### `main.py`: CRUD routes
+
+```python
+@app.get("/health", tags=["system"])
+def health_check() -> dict[str, str]:
+    return {"status": "ok"}
+
+
+@app.get("/books", response_model=list[BookOutput], tags=["books"])
+def list_books(_: DbDep) -> list[BookOutput]:
+    return [serialize_book(book) for book in BookORM.select().order_by(BookORM.id)]
+
+
+@app.post(
+    "/books",
+    response_model=BookOutput,
+    status_code=status.HTTP_201_CREATED,
+    tags=["books"],
+)
+def create_book(book: BookInput, _: DbDep) -> BookOutput:
+    try:
+        created_book = BookORM.create(**book.model_dump())
+    except IntegrityError:
+        raise HTTPException(
+            status_code=409, detail="A book with this ISBN already exists"
+        )
+    return serialize_book(created_book)
+
+
+@app.get("/books/{book_id}", response_model=BookOutput, tags=["books"])
+def get_book(book_id: int, _: DbDep) -> BookOutput:
+    book = BookORM.get_or_none(BookORM.id == book_id)
+    if book is None:
+        raise HTTPException(status_code=404, detail="Book not found")
+    return serialize_book(book)
+
+
+@app.put("/books/{book_id}", response_model=BookOutput, tags=["books"])
+def update_book(book_id: int, book: BookInput, _: DbDep) -> BookOutput:
+    existing_book = BookORM.get_or_none(BookORM.id == book_id)
+    if existing_book is None:
+        raise HTTPException(status_code=404, detail="Book not found")
+
+    try:
+        BookORM.update(**book.model_dump()).where(BookORM.id == book_id).execute()
+    except IntegrityError:
+        raise HTTPException(
+            status_code=409, detail="A book with this ISBN already exists"
+        )
+    return serialize_book(BookORM.get_by_id(book_id))
+
+
+@app.delete("/books/{book_id}", status_code=status.HTTP_204_NO_CONTENT, tags=["books"])
+def delete_book(book_id: int, _: DbDep) -> Response:
+    deleted = BookORM.delete().where(BookORM.id == book_id).execute()
+    if deleted == 0:
+        raise HTTPException(status_code=404, detail="Book not found")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+```
+
+The route decorators define the HTTP interface, while `response_model` ensures that the public response shape is validated and documented. Duplicate ISBN values become `409 Conflict`; missing books become `404 Not Found`; malformed input is rejected by FastAPI before the route function runs.
+
+Run the complete project with:
+
+```bash
+docker compose up --build
+```
+
+Open `http://localhost:8000/docs` to inspect and call the generated OpenAPI operations.
+
+</details>
+
+Submit an invalid year or a duplicate ISBN to observe FastAPI's structured validation response and the application's `409 Conflict` response. Stop the services with `docker compose down`; add `-v` if the PostgreSQL volume should also be removed.
+
 ## How FastAPI works under the hood
 
 FastAPI is an orchestration layer built on two important libraries. [Starlette](https://starlette.dev/) provides the ASGI web machinery: HTTP request and response objects, routing, middleware, background tasks, and WebSockets. [Pydantic](https://docs.pydantic.dev/latest/) parses and validates data and helps serialise Python values.
@@ -606,110 +944,6 @@ Use `async def` with genuinely async-compatible operations. For a synchronous li
 
 </details>
 
-### Dependency injection
-
-FastAPI's dependency injection system lets a route declare shared requirements in its function signature. A dependency can provide authentication, a database session, pagination parameters, or reusable validation logic. Dependencies can also depend on other dependencies, forming a graph that FastAPI resolves before the handler runs.
-
-<details>
-<summary>Complete example: an authenticated dependency</summary>
-
-```python
-from typing import Annotated
-
-from fastapi import Depends, FastAPI, Header, HTTPException
-
-app = FastAPI()
-
-
-def get_current_user(
-    token: Annotated[str, Header()],
-) -> dict:
-    if token != "secret":
-        raise HTTPException(status_code=401, detail="Invalid token")
-    return {"username": "alice"}
-
-
-@app.get("/profile")
-def read_profile(
-    user: Annotated[dict, Depends(get_current_user)],
-):
-    return user
-```
-
-`get_current_user` is an ordinary Python function. `Depends(get_current_user)` tells FastAPI to call it before `read_profile` and pass its return value into `user`. If the dependency raises `HTTPException`, the response is returned immediately and the route handler does not run.
-
-</details>
-
-### Application lifespan
-
-Applications often need one-time startup work, such as loading configuration, opening connections, or loading a machine-learning model. They also need shutdown work, such as closing connections and releasing resources. FastAPI's lifespan context manager keeps the two sides together. Code before `yield` runs during startup; code after `yield` runs during shutdown.
-
-<details>
-<summary>Complete example: lifespan setup and cleanup</summary>
-
-```python
-from contextlib import asynccontextmanager
-
-from fastapi import FastAPI
-
-
-class DemoModel:
-    def close(self):
-        pass
-
-
-def load_model() -> DemoModel:
-    return DemoModel()
-
-
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    model = load_model()
-    try:
-        yield
-    finally:
-        model.close()
-
-
-app = FastAPI(lifespan=lifespan)
-```
-
-In a real application, `load_model` and `close` would manage an actual resource. The example uses a small placeholder so that the lifecycle shape is explicit. Older `startup` and `shutdown` event decorators should be replaced with lifespan for new code.
-
-</details>
-
-### Testing without a live server
-
-FastAPI's `TestClient` calls the application in-process. Tests can therefore verify routing, validation, and response serialisation without opening a real network socket or starting a separate server process.
-
-<details>
-<summary>Complete example: testing the application</summary>
-
-```python
-from fastapi.testclient import TestClient
-
-from main import app
-
-
-def test_read_item():
-    with TestClient(app) as client:
-        response = client.get("/items/5?q=blue")
-
-    assert response.status_code == 200
-    assert response.json() == {"item_id": 5, "q": "blue"}
-
-
-def test_item_id_must_be_a_number():
-    with TestClient(app) as client:
-        response = client.get("/items/abc")
-
-    assert response.status_code == 422
-```
-
-The context manager ensures that application lifespan events are handled correctly. These tests exercise the same application object used in production, while remaining fast enough to run as part of a normal test suite.
-
-</details>
-
 ## Beyond REST: where FastAPI goes next
 
 The REST endpoint is one entry point into the same typed, validated, dependency-injected application core. Once the request pipeline is clear, the surrounding FastAPI ecosystem becomes a set of extensions to the same model rather than a collection of unrelated features.
@@ -752,5 +986,3 @@ Use the following as a reading map rather than another lecture section:
 FastAPI can be summarised as **Starlette for web mechanics + Pydantic for data contracts + Python type hints as glue**, wrapped in a developer experience that generates documentation from the same declarations.
 
 We began with a raw socket and followed a request through the ASGI server, Starlette routing, FastAPI dependencies, Pydantic validation, application code, and response serialisation. None of this is magic: each layer has a focused responsibility, and FastAPI connects those layers without hiding the underlying concepts.
-
-### Questions?

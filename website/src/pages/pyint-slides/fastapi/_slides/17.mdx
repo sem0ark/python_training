@@ -1,5 +1,18 @@
-# FastAPI's three pillars
+---
+import CodeExampleSlide from "../../../../components/slides/CodeExampleSlide.astro";
+---
 
-![FastAPI architecture: Python type hints and route decorators enter FastAPI's glue layer, which connects Starlette's web layer, Pydantic's data layer, and OpenAPI documentation](/python_training/slides/fastapi/three-pillars.png)
+# Application lifespan
 
-FastAPI connects Python declarations to the web and data layers.
+<CodeExampleSlide
+  title="Setup before yield; cleanup after yield"
+  description="The lifespan context manager keeps startup and shutdown work together."
+  code={`@asynccontextmanager
+async def lifespan(app: FastAPI):
+    model = load_model()
+    yield
+    model.close()
+
+app = FastAPI(lifespan=lifespan)`}
+  highlight="1-5"
+/>

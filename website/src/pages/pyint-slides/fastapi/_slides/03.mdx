@@ -1,5 +1,14 @@
 # The anatomy of an HTTP message
 
+```http
+POST /tasks HTTP/1.1
+Host: 127.0.0.1:8000
+Content-Type: application/json
+Content-Length: 25
+
+{"title":"Learn sockets"}
+```
+
 | Request | Response |
 | --- | --- |
 | Method: intent: `GET`, `POST`, `PUT`, `PATCH`, `DELETE` | Status code: result: `2xx` success, `4xx` client error, `5xx` server error |
