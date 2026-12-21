@@ -2,16 +2,19 @@
 import CodeExampleSlide from "../../../../components/slides/CodeExampleSlide.astro";
 ---
 
-# Testing without a live server
+# Async does not make blocking code non-blocking
 
 <CodeExampleSlide
-  title="Test the application in-process"
-  description="TestClient exercises the real application without opening a network socket."
-  code={`def test_read_item():
-    with TestClient(app) as client:
-        response = client.get("/items/5?q=blue")
+  title="The event loop must be allowed to run"
+  description="async def helps only when the code it calls yields during I/O."
+  code={`@app.get("/blocking")
+async def blocking():
+    time.sleep(1)
+    return {"done": True}
 
-    assert response.status_code == 200
-    assert response.json() == {"item_id": 5, "q": "blue"}`}
-  highlight="2-3,5-6"
+@app.get("/non-blocking")
+async def non_blocking():
+    await asyncio.sleep(1)
+    return {"done": True}`}
+  highlight="2-3,8-9"
 />

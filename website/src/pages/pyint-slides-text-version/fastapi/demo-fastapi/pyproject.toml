@@ -1,0 +1,12 @@
+[project]
+name = "demo-fastapi"
+version = "0.1.0"
+description = "A small FastAPI and PostgreSQL books demo"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "fastapi[standard]>=0.168.4",
+    "peewee>=3.18.3",
+    "pydantic>=2.14.4",
+    "psycopg[binary]>=3.2.10",
+]

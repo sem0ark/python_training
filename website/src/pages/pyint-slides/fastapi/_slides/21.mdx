@@ -1,18 +1,11 @@
----
-import CodeExampleSlide from "../../../../components/slides/CodeExampleSlide.astro";
----
+# ASGI and WSGI concurrency
 
-# Application lifespan
+![Side-by-side comparison of ASGI and WSGI concurrency: ASGI yields Request 1 during I/O and handles Request 2, while WSGI keeps the worker occupied until Request 1 completes](/python_training/slides/fastapi/asgi-wsgi-concurrency.png)
 
-<CodeExampleSlide
-  title="Setup before yield; cleanup after yield"
-  description="The lifespan context manager keeps startup and shutdown work together."
-  code={`@asynccontextmanager
-async def lifespan(app: FastAPI):
-    model = load_model()
-    yield
-    model.close()
+| ASGI | WSGI |
+| --- | --- |
+| Asynchronous application calls | Synchronous application calls |
+| A coroutine can yield while waiting for I/O | A worker remains occupied while it waits |
+| Concurrency comes from tasks on an event loop | Concurrency comes from processes or threads |
 
-app = FastAPI(lifespan=lifespan)`}
-  highlight="1-5"
-/>
+ASGI improves I/O concurrency only when the application and its libraries are genuinely asynchronous.

@@ -1,20 +1,20 @@
----
-import CodeExampleSlide from "../../../../components/slides/CodeExampleSlide.astro";
----
+# Demo: Refactor into a real project structure
 
-# Async does not make blocking code non-blocking
+## Goal
 
-<CodeExampleSlide
-  title="The event loop must be allowed to run"
-  description="async def helps only when the code it calls yields during I/O."
-  code={`@app.get("/blocking")
-async def blocking():
-    time.sleep(1)
-    return {"done": True}
+- Move from a single-file prototype to an organised application.
+- Organise endpoints and related schemas by resource.
 
-@app.get("/non-blocking")
-async def non_blocking():
-    await asyncio.sleep(1)
-    return {"done": True}`}
-  highlight="2-3,8-9"
-/>
+## Live steps
+
+1. Create the application package.
+2. Create resource-specific route modules.
+3. Move each resource's schemas next to its routes.
+4. Include the routers from the application entry point.
+5. Inspect the grouped routes in the API documentation.
+
+## Observe
+
+- `main.py` becomes application wiring.
+- Route modules own HTTP endpoints and related data contracts.
+- OpenAPI tags group related routes.
