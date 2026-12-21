@@ -1,0 +1,756 @@
+---
+layout: ../../../layouts/LectureLayout.astro
+title: Web development with FastAPI
+---
+
+# Web development with FastAPI
+
+## Contents
+
+1. What is a web application?
+2. What does a codebase need from a framework?
+3. The Python web framework landscape
+4. FastAPI: functionality overview and live demonstration
+5. How FastAPI works under the hood
+6. Beyond REST APIs and CRUD: additional resources
+7. Wrap-up, concept map, and Q&A
+
+## What is a web application and how does it work?
+
+A web application is software that runs on a server and is accessed by a client over a network using HTTP. The client may be a web browser, a mobile application, a command-line tool such as `curl`, a smart device, or another service. From the server's point of view, a client is simply something that sends HTTP requests.
+
+The fundamental interaction is **Request -> Processing -> Response**. This same loop underlies simple APIs and complex services alike:
+
+1. The client sends an HTTP request.
+2. The server parses the raw bytes and routes the request.
+3. The application runs its business logic, such as querying a database or performing a calculation.
+4. The server formats and sends an HTTP response.
+
+![Client-server request lifecycle: the client sends an HTTP request through the network to the web server, which dispatches it to the application and data store before returning a JSON response](/python_training/slides/fastapi/client-server.png)
+
+For example, a client might send:
+
+```http
+GET /users/42 HTTP/1.1
+Host: api.example.com
+```
+
+The server could return:
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{"id": 42, "name": "Al"}
+```
+
+The request's first line contains the method (`GET`), the path (`/users/42`), and the HTTP version (`HTTP/1.1`). The response contains a status line, headers, and a body. Requests and responses have a similar overall structure: a start line, headers, and an optional body. This predictable structure is what allows frameworks and other tools to work with HTTP consistently.
+
+## The anatomy of an HTTP message
+
+| Request | Response |
+| --- | --- |
+| Method: `GET`, `POST`, `PUT`, `PATCH`, `DELETE` | Status code: `200`, `404`, `422`, `500` |
+| Path: `/users/42` | Headers: content type, caching, authorisation |
+| Headers: authorisation, content type | Body: JSON, HTML, or binary data |
+| Body: JSON or form data | |
+
+The method expresses the client's intent. `GET` reads a resource and should be safe to repeat. `POST` typically creates a new resource. `PUT` traditionally replaces a resource, while `PATCH` changes part of one. `DELETE` removes a resource.
+
+The path identifies the resource, headers carry metadata, and the body carries the payload. Request bodies are common for `POST`, `PUT`, and `PATCH`, and are usually absent for `GET`. A request might use an `Authorization` header to identify the caller or a `Content-Type` header to describe JSON in its body.
+
+The response status code communicates the result:
+
+- `2xx` means success, such as `200 OK` or `201 Created`.
+- `3xx` means redirection.
+- `4xx` means the client sent a request that cannot be fulfilled, such as `404 Not Found` or `422 Unprocessable Entity`.
+- `5xx` means the server failed while handling an otherwise valid request.
+
+In particular, `422` means that the server understood the request, but the data failed validation. FastAPI can generate this response automatically from a type hint. Response headers and bodies serve the same general roles as request headers and bodies: metadata and payload.
+
+## The smallest possible web application
+
+At the lowest level, a web server opens a socket, binds it to a port, listens for connections, waits for a client, reads raw request bytes, and sends raw response bytes back. The following is conceptual pseudocode, not a complete production web application:
+
+```python
+import socket
+
+sock = socket.socket()
+sock.bind(("0.0.0.0", 8000))
+sock.listen()
+
+while True:
+    conn, addr = sock.accept()        # Wait for a client
+    raw_request = conn.recv(4096)     # Read raw request bytes
+    # Parse method, path, headers, and body by hand...
+    response = b"HTTP/1.1 200 OK\r\n\r\nHello"  # Create a fixed response
+    conn.sendall(response)            # Send raw response bytes
+    conn.close()
+```
+
+The example deliberately leaves out the difficult work. A real server must handle requests whose bytes arrive in multiple network chunks, detect incorrect `Content-Length` values, route many paths without an unmaintainable chain of conditions, and validate every incoming field. This loop also handles only one connection at a time, so other clients wait while the current connection is being processed.
+
+Frameworks exist to manage these responsibilities: HTTP parsing, routing, validation, error handling, and concurrency. They remove repetitive protocol work so that application code can focus on business logic.
+
+| Framework provides | Application provides |
+| --- | --- |
+| HTTP parsing | Business rules |
+| Routing | Domain behaviour |
+| Validation | Data and service decisions |
+| Serialisation | Use-case logic |
+| Error handling | Application-specific errors |
+| Documentation and testing tools | Tests for business behaviour |
+
+## What does a codebase need from a framework?
+
+The raw socket example shows why web development needs more than a listening socket and a loop. A production codebase needs consistent solutions to several infrastructure problems. A framework packages those solutions so that application code can focus on business logic rather than repeatedly implementing HTTP protocol details.
+
+| Requirement | Why it matters |
+| --- | --- |
+| **Routing** | Map a URL and HTTP method to the correct handler. |
+| **Parsing and validation** | Convert incoming data and reject invalid input safely. |
+| **Serialisation** | Convert Python objects to and from formats such as JSON. |
+| **Error handling** | Return predictable, structured error responses. |
+| **Concurrency model** | Handle many clients without unnecessary blocking. |
+| **Documentation** | Describe the API contract for other developers and clients. |
+| **Security hooks** | Support authentication, CORS, and rate limiting. |
+| **Testability** | Verify behaviour without requiring a live server. |
+
+### Routing
+
+Routing maps an HTTP method and URL path to the function that should handle the request. Without a framework, this often becomes a growing chain of conditions: is the method `GET`, and is the path `/users/42`? A framework provides a declarative route table and handles matching as the application grows.
+
+### Parsing and validation
+
+Client input must never be trusted. A client may send a string where a number is expected, omit a required field, send an unexpectedly large payload, or provide data designed to trigger an error. Parsing turns the incoming representation into structured data; validation checks that the data has the expected shape and values before it reaches business logic. Good validation prevents crashes, security vulnerabilities, and silently corrupted data.
+
+### Serialisation
+
+Application code naturally works with Python values such as dictionaries and class instances, while the network carries a wire format such as JSON. Serialisation converts Python objects into an outgoing representation, and deserialisation converts incoming JSON or other data into values the application can use. Both directions are needed on a typical request.
+
+### Error handling
+
+Failures are inevitable. A production API should return a defined status code and structured response instead of leaking a traceback or returning a different shape for every failure. Consistent errors make APIs safer for clients to consume and easier to monitor.
+
+### Concurrency
+
+A server must decide how to handle multiple clients at the same time. A design that blocks one client while processing another may become slow under load. The concurrency model determines how the server runs handlers and waits for I/O. The distinction between WSGI and ASGI is one example of how Python web servers make this choice.
+
+### Documentation
+
+Other teams, frontend developers, and integration partners need to know what an endpoint accepts and returns. Documentation written separately from the code tends to drift out of date. Frameworks can derive documentation from route declarations, type information, and schemas so that the published contract stays closer to the implementation.
+
+### Security hooks
+
+Authentication identifies who is calling the service. CORS controls which browser origins may make requests. Rate limiting restricts excessive traffic from a client. These concerns are application-specific, but frameworks provide standard extension points and integrations instead of requiring every project to build them from scratch.
+
+### Testability
+
+An API should be testable without opening real sockets or starting a separate production server for every test. In-process test clients make requests to the application and allow a test suite to verify status codes, response bodies, validation, and errors quickly and repeatably.
+
+## Raw Python versus FastAPI
+
+The following comparison makes the framework's value concrete:
+
+| Without a framework | With FastAPI |
+| --- | --- |
+| Parse raw bytes manually | Declare a route with `@app.get("/users/{id}")` |
+| Validate fields by hand | Use a typed parameter such as `id: int` |
+| Build an expanding router | Receive route matching and standard `404` handling |
+| Hand-write API documentation | Generate an OpenAPI schema and interactive documentation |
+| Build a test harness | Use FastAPI's `TestClient` in-process |
+
+These examples describe FastAPI features specifically, rather than a guarantee made by every web framework. FastAPI uses route declarations and type information to connect routing, validation, error responses, and documentation. For example, an invalid value for an integer path parameter can produce a `422 Unprocessable Entity` response before the handler runs.
+
+The broader value proposition is simple: frameworks provide the infrastructure, while application code focuses on business logic. The important question is not whether a framework removes every engineering decision, but how well its solutions to these requirements match the team's needs.
+
+## The Python web framework landscape
+
+Python's web ecosystem contains several different kinds of tools. Django, Flask, and FastAPI are common choices for server-side applications, but they make different trade-offs. They are not universally ranked alternatives; the appropriate choice depends on the application's requirements, the team's experience, and the existing ecosystem.
+
+### Django
+
+Django is a full-stack and opinionated framework. It includes an object-relational mapper (ORM), migrations, authentication, an administration interface, templates, and strong project conventions. This integrated platform is useful for content-heavy applications, internal systems, portals, and teams that want established conventions rather than assembling every part of the stack themselves.
+
+Django has WSGI roots and also supports ASGI and asynchronous views. Its broader ecosystem and conventions remain an important part of its identity, so it should not be reduced to a simple WSGI-versus-ASGI comparison.
+
+### Flask
+
+Flask is a minimal WSGI framework. It provides a small core for routing and request handling, while database access, authentication, validation, and other concerns are commonly selected through extensions. This gives teams considerable flexibility, but it also means that teams must establish more of their own architecture, conventions, and security practices.
+
+Flask is a good fit for small services, prototypes, and projects that need a custom stack. Its simplicity does not remove the need for structure: without deliberate design, a large Flask application can become difficult to maintain.
+
+### FastAPI
+
+FastAPI is an API-focused framework built on [Starlette](https://starlette.dev/) for web functionality and [Pydantic](https://docs.pydantic.dev/latest/) for data validation and schemas. It uses Python type hints to connect request validation, serialisation, and API documentation. FastAPI is ASGI-native and supports `async def` handlers, while also supporting synchronous handlers when they are appropriate.
+
+FastAPI generates an OpenAPI schema and interactive documentation with little additional code. It is particularly suited to API-first services, typed data contracts, asynchronous I/O, and model-serving applications. It does not include an ORM, admin panel, or complete authentication system, so those parts must be selected and integrated separately.
+
+| Dimension | Django | Flask | FastAPI |
+| --- | --- | --- | --- |
+| Core philosophy | Full-stack and opinionated | Minimal and flexible | API-focused and type-hint driven |
+| Web interface | WSGI roots, with current ASGI support | WSGI-based | ASGI-native |
+| Included tools | ORM, migrations, authentication, admin, templates | Small core; choose extensions | Validation and OpenAPI documentation |
+| Best fit | Content-heavy sites, portals, and admin systems | Small services and custom stacks | APIs, async I/O, and model serving |
+| Main trade-off | More structure and coupling | More architectural responsibility | More dependency and async decisions |
+
+Django provides an integrated platform, but that also means accepting more of its structure and conventions. Flask gives a team more control, but the team must choose and maintain more of the application architecture. FastAPI provides a focused API core with strong support for typed contracts and documentation, but database, authentication, and administrative features are separate decisions.
+
+## Choosing a framework
+
+The following is a starting heuristic:
+
+![Framework selection decision tree: choose Django for full-stack or admin-heavy systems, FastAPI for a new typed Python project, and Flask for a minimal custom stack](/python_training/slides/fastapi/framework-choice.png)
+
+This is not a universal ranking. Existing systems, team expertise, operational constraints, and ecosystem requirements may change the decision. For this workshop, we focus on FastAPI because API-first, typed, and async-capable development exposes general web concepts such as ASGI, dependency injection, and schema validation particularly clearly.
+
+The next section stops comparing frameworks and starts building a FastAPI application.
+
+## FastAPI features and demos
+
+The following examples build one small application in stages. Each task is presented before its complete solution so that the code can be attempted during a live session. The solutions are included here in full so that this text version remains self-contained.
+
+### FastAPI's main features
+
+FastAPI's central idea is that ordinary Python declarations can describe an HTTP API. A route decorator connects an HTTP method and path to a function. The function signature describes where input comes from and what type it should have. The return value is serialised into an HTTP response.
+
+```python
+@app.get("/items/{item_id}")
+def read_item(item_id: int, q: str | None = None):
+    return {"item_id": item_id, "q": q}
+```
+
+In this example, `@app.get` registers the route, `item_id: int` declares and validates a path parameter, and `q: str | None` declares an optional query parameter. FastAPI uses these declarations for request parsing, validation, and OpenAPI documentation. The returned dictionary becomes a JSON response without explicit encoding code.
+
+### Setup and the first endpoint
+
+The recommended installation includes FastAPI's standard extra dependencies:
+
+```bash
+uv init
+uv add "fastapi[standard]"
+```
+
+The standard extra includes the FastAPI CLI and a commonly used ASGI server such as Uvicorn. Adding the core `fastapi` package alone is possible, but the standard extra avoids adding the development and serving tools separately.
+
+The `uv run fastapi dev` command starts the application in development mode and reloads it after source changes. By default, the application is available at `http://127.0.0.1:8000`, with interactive documentation at `/docs`.
+
+#### Live Demo 1: FastAPI Hello World
+
+#### Task
+
+Create `main.py` with a FastAPI application, a root endpoint returning a JSON message, and an item endpoint with a typed path parameter and optional query parameter.
+
+<details>
+<summary>Complete solution</summary>
+
+```python
+from fastapi import FastAPI
+
+app = FastAPI(title="Workshop API")
+
+
+@app.get("/")
+def read_root():
+    return {"message": "Hello, workshop!"}
+
+
+@app.get("/items/{item_id}")
+def read_item(item_id: int, q: str | None = None):
+    return {"item_id": item_id, "q": q}
+```
+
+Run it with:
+
+```bash
+uv run fastapi dev main.py
+```
+
+Open `http://127.0.0.1:8000/docs`. FastAPI turns the returned dictionary into JSON and generates the documentation from the routes and type hints.
+
+</details>
+
+### Path, query parameters, and automatic validation
+
+FastAPI uses a function signature as an executable request contract. A parameter matching a path placeholder comes from the path. A simple parameter that is not part of the path comes from the query string. Its type and default determine conversion and whether it is required.
+
+#### Live Demo 2: Query parameters and validation constraints
+
+#### Task
+
+Continue the first application. Add an optional `short` query parameter, require a positive `item_id`, and limit the length of `q`.
+
+<details>
+<summary>Complete solution</summary>
+
+```python
+from typing import Annotated
+
+from fastapi import FastAPI, Path, Query
+
+app = FastAPI(title="Workshop API")
+
+
+@app.get("/")
+def read_root():
+    return {"message": "Hello, workshop!"}
+
+
+@app.get("/items/{item_id}")
+def read_item(
+    item_id: Annotated[int, Path(gt=0, description="Must be a positive integer")],
+    q: Annotated[str | None, Query(max_length=50)] = None,
+    short: bool = False,
+):
+    item = {"item_id": item_id}
+    if q:
+        item["q"] = q
+    if not short:
+        item["description"] = "A long description"
+    return item
+```
+
+The endpoint accepts typed values inside the handler. FastAPI rejects values that cannot be converted or that violate the declared constraints with a structured `422 Unprocessable Entity` response before the handler runs.
+
+</details>
+
+### Pydantic models and request bodies
+
+Simple path and query values are not enough for structured input. A Pydantic model defines the fields, types, and defaults of a request body. FastAPI uses that model to parse JSON, validate it, and provide the handler with a typed Python object.
+
+Structured request bodies use Pydantic models as data contracts. Separate response models define the public boundary of the application:
+
+```python
+class UserRequest(BaseModel):
+    username: str
+    password: str
+
+
+class UserResponse(BaseModel):
+    username: str
+
+
+@app.post("/users")
+def create_user(user: UserRequest) -> UserResponse:
+    return user
+```
+
+`UserRequest` describes what the client may send, while `UserResponse` describes what the server may return. The password can be used internally but is filtered from the response. The same route and model declarations also contribute to the generated API schema.
+
+#### Live Demo 3: Pydantic models, POST, and response models
+
+#### Task
+
+Continue the validated application. Define a `Book` model, accept books through `POST /books`, keep them in memory, and define separate request and response models for users so that passwords are never returned.
+
+<details>
+<summary>Complete solution</summary>
+
+```python
+from typing import Annotated
+
+from fastapi import FastAPI, Path, Query
+from pydantic import BaseModel
+
+app = FastAPI(title="Workshop API")
+
+
+@app.get("/")
+def read_root():
+    return {"message": "Hello, workshop!"}
+
+
+@app.get("/items/{item_id}")
+def read_item(
+    item_id: Annotated[int, Path(gt=0)],
+    q: Annotated[str | None, Query(max_length=50)] = None,
+    short: bool = False,
+):
+    item = {"item_id": item_id}
+    if q:
+        item["q"] = q
+    if not short:
+        item["description"] = "A long description"
+    return item
+
+
+class Book(BaseModel):
+    title: str
+    author: str
+    pages: int
+    isbn: str
+    published_year: int
+    available: bool = True
+
+
+books_db: list[Book] = []
+
+
+@app.post("/books", status_code=201)
+def create_book(book: Book):
+    books_db.append(book)
+    return {"created": book}
+
+
+@app.get("/books")
+def list_books():
+    return books_db
+
+
+class UserRequest(BaseModel):
+    username: str
+    password: str
+
+
+class UserResponse(BaseModel):
+    username: str
+
+
+@app.post("/users")
+def create_user(user: UserRequest) -> UserResponse:
+    # The password would normally be hashed and stored, but never returned.
+    return user
+```
+
+The `UserResponse` return annotation filters the returned value to the public response shape. The password can be present in the input and used internally, but it is not part of the response contract.
+
+</details>
+
+### Project structure for real applications
+
+A single `main.py` is appropriate for a small demonstration. A simple next step is to organise the application by resource: each route module owns its HTTP endpoints and the schemas used by those endpoints. Larger applications may later separate reusable schemas, persistence models, configuration, and business logic when those concerns need independent modules.
+
+#### Live Demo 4: Refactor into a real project structure
+
+#### Task
+
+Refactor the previous application into resource-oriented route modules. Keep `main.py` responsible for creating the application and including routers, while each route module owns its endpoints and related schemas.
+
+<details>
+<summary>Complete solution</summary>
+
+#### Starting point
+
+```text
+app/
+└── main.py
+```
+
+#### Complete structure
+
+```text
+main.py
+routes/
+    ├── books.py
+    └── users.py
+```
+
+#### `routes/books.py`
+
+```python
+from fastapi import APIRouter
+from pydantic import BaseModel
+
+router = APIRouter(prefix="/books", tags=["books"])
+
+
+class Book(BaseModel):
+    title: str
+    author: str
+    pages: int
+    isbn: str
+    published_year: int
+    available: bool = True
+
+
+books_db: list[Book] = []
+
+
+@router.post("/", status_code=201)
+def create_book(book: Book):
+    books_db.append(book)
+    return {"created": book}
+
+
+@router.get("/")
+def list_books():
+    return books_db
+```
+
+#### `routes/users.py`
+
+```python
+from fastapi import APIRouter
+from pydantic import BaseModel
+
+router = APIRouter(prefix="/users", tags=["users"])
+
+
+class UserRequest(BaseModel):
+    username: str
+    password: str
+
+
+class UserResponse(BaseModel):
+    username: str
+
+
+@router.post("/")
+def create_user(user: UserRequest) -> UserResponse:
+    return user
+```
+
+#### `main.py`
+
+```python
+from typing import Annotated
+
+from fastapi import FastAPI, Path, Query
+
+from routes import books, users
+
+app = FastAPI(title="Workshop API")
+
+
+@app.get("/")
+def read_root():
+    return {"message": "Hello, workshop!"}
+
+
+@app.get("/items/{item_id}")
+def read_item(
+    item_id: Annotated[int, Path(gt=0)],
+    q: Annotated[str | None, Query(max_length=50)] = None,
+    short: bool = False,
+):
+    item = {"item_id": item_id}
+    if q:
+        item["q"] = q
+    if not short:
+        item["description"] = "A long description"
+    return item
+
+
+app.include_router(books.router)
+app.include_router(users.router)
+```
+
+The `/docs` page groups the endpoints using the router tags. `main.py` contains application wiring, while each route module owns its HTTP endpoints and external data contracts.
+
+</details>
+
+## How FastAPI works under the hood
+
+FastAPI is an orchestration layer built on two important libraries. [Starlette](https://starlette.dev/) provides the ASGI web machinery: HTTP request and response objects, routing, middleware, background tasks, and WebSockets. [Pydantic](https://docs.pydantic.dev/latest/) parses and validates data and helps serialise Python values.
+
+FastAPI connects these layers to Python declarations. It inspects decorators, function signatures, type hints, dependencies, and return annotations to configure request handling, validation, response serialisation, and OpenAPI documentation. This is why FastAPI can provide substantial behaviour without requiring application code to implement each mechanism manually.
+
+### WSGI versus ASGI
+
+| ASGI | WSGI |
+| --- | --- |
+| Asynchronous application calls | Synchronous application calls |
+| A coroutine can yield while waiting for I/O | A worker remains occupied while it waits |
+| Concurrency comes from tasks on an event loop | Concurrency comes from processes or threads |
+| Flask and Django in WSGI mode | FastAPI and Starlette |
+
+ASGI improves I/O concurrency only when the application and its libraries are genuinely asynchronous.
+
+### Request handling
+
+A request first reaches an ASGI server such as Uvicorn, which speaks HTTP over a real network socket. Middleware then wraps the request and response, providing concerns such as CORS, compression, and logging. Starlette's router matches the HTTP method and path.
+
+FastAPI resolves declared dependencies before validating the handler's inputs. Pydantic converts path, query, and body data into Python values or produces a `422` response. Only after those stages does the application handler run. Its return value is then serialised into the response before it travels back through the stack to the client.
+
+The application handler is only one part of this pipeline. Uvicorn and Starlette provide most of the low-level web machinery, Pydantic provides data processing, and FastAPI connects them with type-driven declarations.
+
+### ASGI: yielding during I/O
+
+![Side-by-side comparison of ASGI and WSGI concurrency: ASGI yields Request 1 during I/O and handles Request 2, while WSGI keeps the worker occupied until Request 1 completes](/python_training/slides/fastapi/asgi-wsgi-concurrency.png)
+
+ASGI allows an event loop to pause a request when it reaches an asynchronous I/O operation. While Request 1 waits for its database result, the loop can handle Request 2 and return its response. When the database result is ready, the loop resumes Request 1.
+
+This is the practical difference from a synchronous WSGI invocation: in the WSGI model, the worker remains occupied while Request 1 waits. ASGI does not make every workload faster or provide concurrency automatically. The application and its libraries must use asynchronous operations for the event loop to yield effectively.
+
+### Async versus sync
+
+ASGI allows an application to handle many in-flight requests while they wait for I/O. However, declaring a function with `async def` does not make synchronous operations non-blocking.
+
+<details>
+<summary>Complete example: blocking and non-blocking waits</summary>
+
+```python
+import asyncio
+import time
+
+from fastapi import FastAPI
+
+app = FastAPI()
+
+
+@app.get("/blocking")
+async def blocking():
+    time.sleep(1)
+    return {"done": True}
+
+
+@app.get("/non-blocking")
+async def non_blocking():
+    await asyncio.sleep(1)
+    return {"done": True}
+```
+
+`time.sleep()` blocks the event loop, preventing it from working on other requests in that process. `await asyncio.sleep()` yields control so that other tasks can run during the wait. The same distinction applies to database drivers, HTTP clients, file operations, and other libraries.
+
+Use `async def` with genuinely async-compatible operations. For a synchronous library that blocks, a plain `def` handler is often more appropriate because FastAPI can run synchronous handlers in a thread pool. Wrapping blocking code in `async def` does not improve it and can make concurrent requests interfere with one another.
+
+</details>
+
+### Dependency injection
+
+FastAPI's dependency injection system lets a route declare shared requirements in its function signature. A dependency can provide authentication, a database session, pagination parameters, or reusable validation logic. Dependencies can also depend on other dependencies, forming a graph that FastAPI resolves before the handler runs.
+
+<details>
+<summary>Complete example: an authenticated dependency</summary>
+
+```python
+from typing import Annotated
+
+from fastapi import Depends, FastAPI, Header, HTTPException
+
+app = FastAPI()
+
+
+def get_current_user(
+    token: Annotated[str, Header()],
+) -> dict:
+    if token != "secret":
+        raise HTTPException(status_code=401, detail="Invalid token")
+    return {"username": "alice"}
+
+
+@app.get("/profile")
+def read_profile(
+    user: Annotated[dict, Depends(get_current_user)],
+):
+    return user
+```
+
+`get_current_user` is an ordinary Python function. `Depends(get_current_user)` tells FastAPI to call it before `read_profile` and pass its return value into `user`. If the dependency raises `HTTPException`, the response is returned immediately and the route handler does not run.
+
+</details>
+
+### Application lifespan
+
+Applications often need one-time startup work, such as loading configuration, opening connections, or loading a machine-learning model. They also need shutdown work, such as closing connections and releasing resources. FastAPI's lifespan context manager keeps the two sides together. Code before `yield` runs during startup; code after `yield` runs during shutdown.
+
+<details>
+<summary>Complete example: lifespan setup and cleanup</summary>
+
+```python
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+
+
+class DemoModel:
+    def close(self):
+        pass
+
+
+def load_model() -> DemoModel:
+    return DemoModel()
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    model = load_model()
+    try:
+        yield
+    finally:
+        model.close()
+
+
+app = FastAPI(lifespan=lifespan)
+```
+
+In a real application, `load_model` and `close` would manage an actual resource. The example uses a small placeholder so that the lifecycle shape is explicit. Older `startup` and `shutdown` event decorators should be replaced with lifespan for new code.
+
+</details>
+
+### Testing without a live server
+
+FastAPI's `TestClient` calls the application in-process. Tests can therefore verify routing, validation, and response serialisation without opening a real network socket or starting a separate server process.
+
+<details>
+<summary>Complete example: testing the application</summary>
+
+```python
+from fastapi.testclient import TestClient
+
+from main import app
+
+
+def test_read_item():
+    with TestClient(app) as client:
+        response = client.get("/items/5?q=blue")
+
+    assert response.status_code == 200
+    assert response.json() == {"item_id": 5, "q": "blue"}
+
+
+def test_item_id_must_be_a_number():
+    with TestClient(app) as client:
+        response = client.get("/items/abc")
+
+    assert response.status_code == 422
+```
+
+The context manager ensures that application lifespan events are handled correctly. These tests exercise the same application object used in production, while remaining fast enough to run as part of a normal test suite.
+
+</details>
+
+## Beyond REST: where FastAPI goes next
+
+The REST endpoint is one entry point into the same typed, validated, dependency-injected application core. Once the request pipeline is clear, the surrounding FastAPI ecosystem becomes a set of extensions to the same model rather than a collection of unrelated features.
+
+| Feature | Use |
+| --- | --- |
+| WebSockets | Real-time, bidirectional communication |
+| Background tasks | Small jobs after a response is sent |
+| Middleware | Cross-cutting request and response processing |
+| Observability | Logs, metrics, and traces |
+
+### WebSockets
+
+WebSockets provide a long-lived, bidirectional connection between a client and a server. They are useful for chat, live dashboards, notifications, and other applications where the server needs to send updates without waiting for a new HTTP request. FastAPI can apply the same dependency patterns to WebSocket endpoints.
+
+### Background tasks
+
+Background tasks allow small pieces of work to run after the response has been sent, such as sending a notification email. They are useful for short, non-critical work attached to a request. They are not a durable job queue: work that must survive process failure or be retried reliably belongs in a dedicated task system.
+
+### Middleware
+
+Middleware wraps requests and responses across the application. Common uses include CORS, compression, trusted-host checks, request logging, correlation IDs, and custom authentication or policy checks. Middleware is appropriate for cross-cutting behaviour that should not be repeated in every route.
+
+### Observability
+
+Production services need more than successful responses. Logs explain events, metrics show trends, and traces connect work across services. FastAPI applications can integrate with observability tools to record request timing, failures, dependency calls, and other operational signals.
+
+## Where to look next
+
+Use the following as a reading map rather than another lecture section:
+
+1. The official FastAPI tutorial for the canonical, version-matched fundamentals.
+2. The Advanced User Guide for WebSockets, background tasks, middleware, and sub-applications.
+3. FastAPI and Starlette source code for request handling, dependency resolution, and OpenAPI generation.
+4. GitHub issues and discussions for examples of how the framework evolves in response to real requirements.
+5. Observability documentation for production operations.
+
+## Wrap-up
+
+FastAPI can be summarised as **Starlette for web mechanics + Pydantic for data contracts + Python type hints as glue**, wrapped in a developer experience that generates documentation from the same declarations.
+
+We began with a raw socket and followed a request through the ASGI server, Starlette routing, FastAPI dependencies, Pydantic validation, application code, and response serialisation. None of this is magic: each layer has a focused responsibility, and FastAPI connects those layers without hiding the underlying concepts.
+
+### Questions?

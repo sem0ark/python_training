@@ -1,0 +1,11 @@
+# ASGI and WSGI concurrency
+
+![Side-by-side comparison of ASGI and WSGI concurrency: ASGI yields Request 1 during I/O and handles Request 2, while WSGI keeps the worker occupied until Request 1 completes](/python_training/slides/fastapi/asgi-wsgi-concurrency.png)
+
+| ASGI | WSGI |
+| --- | --- |
+| Asynchronous application calls | Synchronous application calls |
+| A coroutine can yield while waiting for I/O | A worker remains occupied while it waits |
+| Concurrency comes from tasks on an event loop | Concurrency comes from processes or threads |
+
+ASGI improves I/O concurrency only when the application and its libraries are genuinely asynchronous.

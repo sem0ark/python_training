@@ -1,0 +1,14 @@
+---
+import CodeExampleSlide from "../../../../components/slides/CodeExampleSlide.astro";
+---
+
+# FastAPI features and demos
+
+<CodeExampleSlide
+  title="One function signature defines the endpoint"
+  description="The decorator declares the route; type hints describe and validate input; the returned dictionary becomes JSON."
+  code={`@app.get("/items/{item_id}")
+def read_item(item_id: int, q: str | None = None):
+    return {"item_id": item_id, "q": q}`}
+  highlight="1-2"
+/>

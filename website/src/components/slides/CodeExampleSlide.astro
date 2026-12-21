@@ -1,0 +1,63 @@
+---
+import { Code } from "astro:components";
+
+interface Props {
+  title?: string;
+  description?: string;
+  code: string;
+  language?: string;
+  highlight?: string;
+}
+
+const {
+  title,
+  description,
+  code,
+  language = "python",
+  highlight,
+} = Astro.props;
+const meta = highlight ? `{${highlight}}` : undefined;
+---
+
+<section
+  class="sl-code-example"
+  aria-label={title ?? "Code example"}
+  data-highlight={highlight}
+>
+  {title && <h2>{title}</h2>}
+  {description && <p class="sl-code-example-description">{description}</p>}
+  <div class="sl-code-example-frame">
+    <Code
+      code={code}
+      lang={language as "python"}
+      theme="github-light"
+      meta={meta}
+    />
+  </div>
+</section>
+
+<script>
+  const parseRange = (value: string) => {
+    const lines = new Set<number>();
+    for (const part of value.split(",")) {
+      const [startText, endText] = part.trim().split("-");
+      const start = Number(startText);
+      const end = Number(endText ?? startText);
+      if (!Number.isInteger(start) || !Number.isInteger(end) || start < 1)
+        continue;
+      for (let line = start; line <= end; line += 1) lines.add(line);
+    }
+    return lines;
+  };
+
+  document
+    .querySelectorAll<HTMLElement>("[data-highlight]")
+    .forEach((slide) => {
+      const value = slide.dataset.highlight;
+      if (!value) return;
+      const lines = parseRange(value);
+      slide.querySelectorAll<HTMLElement>(".line").forEach((line, index) => {
+        line.classList.toggle("highlighted", lines.has(index + 1));
+      });
+    });
+</script>

@@ -1,0 +1,20 @@
+# Demo: Refactor into a real project structure
+
+## Goal
+
+- Move from a single-file prototype to an organised application.
+- Organise endpoints and related schemas by resource.
+
+## Live steps
+
+1. Create the application package.
+2. Create resource-specific route modules.
+3. Move each resource's schemas next to its routes.
+4. Include the routers from the application entry point.
+5. Inspect the grouped routes in the API documentation.
+
+## Observe
+
+- `main.py` becomes application wiring.
+- Route modules own HTTP endpoints and related data contracts.
+- OpenAPI tags group related routes.

@@ -1,0 +1,17 @@
+---
+import CodeExampleSlide from "../../../../components/slides/CodeExampleSlide.astro";
+---
+
+# Testing without a live server
+
+<CodeExampleSlide
+  title="Test the application in-process"
+  description="TestClient exercises the real application without opening a network socket."
+  code={`def test_read_item():
+    with TestClient(app) as client:
+        response = client.get("/items/5?q=blue")
+
+    assert response.status_code == 200
+    assert response.json() == {"item_id": 5, "q": "blue"}`}
+  highlight="2-3,5-6"
+/>

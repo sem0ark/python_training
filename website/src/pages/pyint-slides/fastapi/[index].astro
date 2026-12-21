@@ -1,0 +1,41 @@
+---
+import SimpleSlideLayout from "../../../layouts/SimpleSlideLayout.astro";
+import CodeExampleSlide from "../../../components/slides/CodeExampleSlide.astro";
+import SchemeSlide from "../../../components/slides/SchemeSlide.astro";
+
+export function getStaticPaths() {
+  const slideCount = Object.keys(
+    import.meta.glob("./_slides/*.mdx", { eager: true }),
+  ).length;
+  return Array.from({ length: slideCount }, (_, index) => ({
+    params: { index: String(index + 1) },
+    props: { total: slideCount },
+  }));
+}
+
+const current = Number(Astro.params.index);
+const total = (Astro.props as { total: number }).total;
+const slideModules = Object.entries(
+  import.meta.glob<{ default: unknown }>("./_slides/*.mdx", { eager: true }),
+).sort(([left], [right]) =>
+  left.localeCompare(right, undefined, { numeric: true }),
+);
+const slide = slideModules[current - 1]?.[1].default;
+if (typeof slide !== "function")
+  throw new Error(`Slide ${current} was not found`);
+const Slide = slide as (props: {
+  components: {
+    CodeExampleSlide: typeof CodeExampleSlide;
+    SchemeSlide: typeof SchemeSlide;
+  };
+}) => unknown;
+---
+
+<SimpleSlideLayout
+  current={current}
+  total={total}
+  deckPath={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/pyint-slides/fastapi`}
+  title="FastAPI Workshop"
+>
+  <Slide components={{ CodeExampleSlide, SchemeSlide }} />
+</SimpleSlideLayout>

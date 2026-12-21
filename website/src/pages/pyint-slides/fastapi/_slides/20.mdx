@@ -1,0 +1,23 @@
+---
+import CodeExampleSlide from "../../../../components/slides/CodeExampleSlide.astro";
+---
+
+# Dependency injection
+
+<CodeExampleSlide
+  title="Dependencies are declared in the signature"
+  description="FastAPI resolves get_current_user before calling read_profile."
+  code={`def get_current_user(
+    token: Annotated[str, Header()]
+) -> dict:
+    if token != "secret":
+        raise HTTPException(status_code=401, detail="Invalid token")
+    return {"username": "alice"}
+
+@app.get("/profile")
+def read_profile(
+    user: Annotated[dict, Depends(get_current_user)]
+):
+    return user`}
+  highlight="1-3,10-12"
+/>

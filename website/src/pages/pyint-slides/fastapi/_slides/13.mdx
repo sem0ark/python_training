@@ -1,0 +1,18 @@
+# Demo: Type hints and validation
+
+## Goal
+
+- Use the function signature as the request contract.
+- Demonstrate automatic conversion and validation.
+
+## Live steps
+
+1. Extend the endpoint with typed path and query parameters.
+2. Add validation constraints.
+3. Exercise the endpoint with valid and invalid input.
+
+## Observe
+
+- Values arrive in the handler as typed Python values.
+- Invalid input produces structured `422` responses.
+- The handler does not run when validation fails.

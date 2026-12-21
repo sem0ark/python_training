@@ -1,0 +1,23 @@
+---
+import CodeExampleSlide from "../../../../components/slides/CodeExampleSlide.astro";
+---
+
+# FastAPI's validation idiom
+
+<CodeExampleSlide
+  title="Type hints become validation rules"
+  description="FastAPI converts incoming values and rejects invalid data before the handler runs."
+  code={`@app.get("/items/{item_id}")
+def read_item(
+    item_id: Annotated[int, Path(gt=0)],
+    q: Annotated[str | None, Query(max_length=50)] = None,
+    short: bool = False,
+):
+    item = {"item_id": item_id}
+    if q:
+        item["q"] = q
+    if not short:
+        item["description"] = "A long description"
+    return item`}
+  highlight="2,3-4,5"
+/>

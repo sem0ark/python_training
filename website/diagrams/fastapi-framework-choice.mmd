@@ -1,0 +1,13 @@
+flowchart LR
+    A["What are you building?"] --> B{"Full-stack or admin-heavy?"}
+    B -->|Yes| D["Django"]
+    B -->|No| E{"New typed Python project?"}
+    E -->|Yes| H["FastAPI"]
+    E -->|No| C{"Small service with custom integrations?"}
+    C -->|Yes| F["Flask"]
+    C -->|No| K["Reconsider requirements"]
+
+    classDef question fill:#f4f1ea,stroke:#3b3a36,color:#1f1e1b
+    classDef choice fill:#d9e8f5,stroke:#28536b,color:#172b36
+    class A,B,C,E question
+    class D,F,H,K choice

@@ -1,0 +1,19 @@
+sequenceDiagram
+    autonumber
+    participant C as Client
+    participant W as WSGI worker
+    participant A as WSGI app
+    participant D as Database
+
+    C->>W: Request 1
+    W->>A: Handle Request 1
+    A->>D: Blocking query
+    Note over W: Worker remains occupied
+    C->>W: Request 2
+    Note over W: Request 2 waits for a worker
+    D-->>A: Result for Request 1
+    A-->>W: Response 1
+    W-->>C: Response 1
+    W->>A: Handle Request 2
+    A-->>W: Response 2
+    W-->>C: Response 2
