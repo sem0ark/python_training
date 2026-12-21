@@ -1,0 +1,13 @@
+# Middleware is an onion
+
+| Request phase | Response phase |
+| --- | --- |
+| SecurityMiddleware | XFrameOptionsMiddleware |
+| SessionMiddleware | MessageMiddleware |
+| CommonMiddleware | AuthenticationMiddleware |
+| CsrfViewMiddleware | CsrfViewMiddleware |
+| AuthenticationMiddleware | CommonMiddleware |
+| MessageMiddleware | SessionMiddleware |
+| XFrameOptionsMiddleware | SecurityMiddleware |
+
+Middleware wraps the view. Each layer can inspect or stop a request on the way in, then post-process the response on the way out.

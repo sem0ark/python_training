@@ -7,18 +7,18 @@ sequenceDiagram
     participant D as Data store
 
     C->>N: Open connection
-    N->>S: GET /users/42, Host: api.example.com, Accept: application/json
+    N->>S: GET /users/42<br/>JSON request
     activate S
-    S->>S: Parse method, path, headers, and body
-    S->>A: Dispatch request to route handler
+    S->>S: Parse request
+    S->>A: Dispatch to route handler
     activate A
-    A->>A: Validate input and authorise request
+    A->>A: Validate and authorise
     A->>D: Query user with id 42
     activate D
     D-->>A: Return user record
     deactivate D
     A-->>S: Build response model
     deactivate A
-    S-->>N: 200 OK, Content-Type: application/json
-    N-->>C: {"id": 42, "name": "Al"}
+    S-->>N: 200 OK<br/>JSON response
+    N-->>C: User record JSON
     deactivate S

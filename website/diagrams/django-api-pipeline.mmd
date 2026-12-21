@@ -1,0 +1,55 @@
+sequenceDiagram
+    participant Client
+    participant Router as URL Router
+    participant VS as ViewSet
+    participant Ser as Serializer
+    participant Data as ORM + Database
+
+    Client->>Router: HTTP request (method, path)
+    activate Router
+    Router->>VS: dispatch to action
+    deactivate Router
+    activate VS
+
+    rect rgb(235, 245, 255)
+    Note over VS: GET<br/>list / retrieve
+    VS->>Data: query (filter / get)
+    activate Data
+    Data-->>VS: model instance(s)
+    deactivate Data
+    VS->>Ser: Serializer(instance, many=True/False)
+    activate Ser
+    Ser-->>VS: .data
+    deactivate Ser
+    VS-->>Client: 200 OK (JSON)
+    end
+
+    rect rgb(235, 255, 235)
+    Note over VS: POST / PUT / PATCH<br/>create / update
+    VS->>Ser: Serializer(data=request.data)
+    activate Ser
+    Ser->>Ser: is_valid()
+    alt invalid
+        Ser-->>VS: raises ValidationError
+        VS-->>Client: 400 Bad Request
+    else valid
+        Ser->>Data: .save()
+        activate Data
+        Data-->>Ser: model instance
+        deactivate Data
+        Ser-->>VS: .data
+        VS-->>Client: 201 / 200 (JSON)
+    end
+    deactivate Ser
+    end
+
+    rect rgb(255, 235, 235)
+    Note over VS: DELETE - destroy
+    VS->>Data: get(...).delete()
+    activate Data
+    Data-->>VS: deleted
+    deactivate Data
+    VS-->>Client: 204 No Content
+    end
+
+    deactivate VS

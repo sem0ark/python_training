@@ -1,0 +1,30 @@
+sequenceDiagram
+    participant Client
+    participant Server as WSGI/ASGI server
+    participant MW as Middleware stack
+    participant URLRes as URL resolver
+    participant View as View / ViewSet
+    participant App as Serializer + ORM + DB
+
+    Client->>Server: HTTP request
+    activate Server
+    Server->>MW: enter stack
+    activate MW
+    Note right of MW: Request order<br/>Security<br/>Session<br/>Common<br/>Csrf<br/>Auth<br/>Message<br/>XFrame
+    MW->>URLRes: resolve(path) -> dispatch(request)
+    activate URLRes
+    URLRes->>View: call view / ViewSet action
+    activate View
+    View->>App: validate, query / save
+    activate App
+    App-->>View: data / model instance(s)
+    deactivate App
+    View-->>URLRes: Response object
+    deactivate View
+    URLRes-->>MW: Response
+    deactivate URLRes
+    Note right of MW: Response reverse<br/>XFrame<br/>Message<br/>Auth<br/>Csrf<br/>Common<br/>Session<br/>Security
+    MW-->>Server: process_response(Response)
+    deactivate MW
+    Server-->>Client: HTTP response
+    deactivate Server

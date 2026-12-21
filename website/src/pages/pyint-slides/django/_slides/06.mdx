@@ -1,0 +1,16 @@
+# A Django project and app
+
+```text
+mysite/
+├── manage.py
+├── mysite/settings.py   # INSTALLED_APPS, MIDDLEWARE, DATABASES
+├── mysite/urls.py       # root routing
+└── books/               # one app = one feature module
+    ├── models.py        # ORM schema
+    ├── serializers.py   # DRF validation and representation
+    ├── views.py         # function views or viewsets
+    ├── urls.py          # app routes
+    └── migrations/      # reviewable schema changes
+```
+
+The project wires the site together; an app owns one feature. This is the same separation as a FastAPI application with routers per resource.

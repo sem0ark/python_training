@@ -4,7 +4,7 @@ sequenceDiagram
 
     C->>S: Connect
     S->>S: Accept connection
-    C->>S: Send HTTP request bytes
-    S->>S: Read request bytes
-    S-->>C: Send HTTP response bytes
+    C->>S: Send request bytes
+    S->>S: Read bytes
+    S-->>C: Send response bytes
     S->>S: Close connection

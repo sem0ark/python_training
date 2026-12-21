@@ -1,0 +1,51 @@
+---
+import CodeExampleSlide from "../../../../components/slides/CodeExampleSlide.astro";
+---
+
+<CodeExampleSlide
+  title="Then use a ModelViewSet and router"
+  description="ModelViewSet inherits list, retrieve, create, update, partial_update, and destroy. The demo overrides create and update only to turn an ISBN uniqueness race into 409 Conflict."
+  code={`from django.db import IntegrityError
+from rest_framework import status
+from rest_framework.response import Response
+from rest_framework.routers import SimpleRouter
+from rest_framework.viewsets import ModelViewSet
+from books.models import Book
+from books.serializers import BookSerializer
+
+class BookViewSet(ModelViewSet):
+    queryset = Book.objects.all()
+    serializer_class = BookSerializer
+
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            self.perform_create(serializer)
+        except IntegrityError:
+            return Response(
+                {"detail": "A book with this ISBN already exists"},
+                status=status.HTTP_409_CONFLICT,
+            )
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+    def update(self, request, *args, **kwargs):
+        partial = kwargs.pop("partial", False)
+        serializer = self.get_serializer(
+            self.get_object(), data=request.data, partial=partial
+        )
+        serializer.is_valid(raise_exception=True)
+        try:
+            self.perform_update(serializer)
+        except IntegrityError:
+            return Response(
+                {"detail": "A book with this ISBN already exists"},
+                status=status.HTTP_409_CONFLICT,
+            )
+        return Response(serializer.data)
+
+router = SimpleRouter(trailing_slash="")
+router.register("books", BookViewSet, basename="book")
+urlpatterns = router.urls`}
+  highlight="7-9,11-12"
+/> 

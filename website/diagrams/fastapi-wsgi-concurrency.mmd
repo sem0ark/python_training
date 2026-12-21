@@ -8,9 +8,9 @@ sequenceDiagram
     C->>W: Request 1
     W->>A: Handle Request 1
     A->>D: Blocking query
-    Note over W: Worker remains occupied
+    Note over W: Worker remains<br/>occupied
     C->>W: Request 2
-    Note over W: Request 2 waits for a worker
+    Note over W: Request 2 waits<br/>for a worker
     D-->>A: Result for Request 1
     A-->>W: Response 1
     W-->>C: Response 1

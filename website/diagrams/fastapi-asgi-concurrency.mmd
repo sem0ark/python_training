@@ -7,10 +7,10 @@ sequenceDiagram
 
     C->>L: Request 1
     L->>A: Handle Request 1
-    A->>D: await query
+    A->>D: await DB query
     Note over L: Request 1 yields
     C->>L: Request 2
-    L->>A: Handle Request 2
+    L->>A: Handle R2
     A-->>L: Response 2
     L-->>C: Response 2
     D-->>A: Result for Request 1

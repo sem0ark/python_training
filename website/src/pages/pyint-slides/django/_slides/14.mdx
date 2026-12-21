@@ -1,0 +1,18 @@
+---
+import CodeExampleSlide from "../../../../components/slides/CodeExampleSlide.astro";
+---
+
+<CodeExampleSlide
+  title="Permissions are a security hook"
+  description="Authentication identifies a request; permission classes decide whether it may perform the action."
+  code={`from rest_framework.permissions import IsAuthenticated
+from rest_framework.viewsets import ModelViewSet
+from books.models import Book
+from books.serializers import BookSerializer
+
+class BookViewSet(ModelViewSet):
+    permission_classes = [IsAuthenticated]
+    queryset = Book.objects.all()
+    serializer_class = BookSerializer`}
+  highlight="1,5"
+/> 
