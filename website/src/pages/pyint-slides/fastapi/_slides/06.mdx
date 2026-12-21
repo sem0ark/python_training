@@ -1,0 +1,11 @@
+# Raw Python vs FastAPI
+
+| Without a framework | With FastAPI |
+| --- | --- |
+| Parse raw bytes manually | `@app.get("/users/{id}")` |
+| Validate fields by hand | `def handler(id: int)` |
+| Build an expanding router | Automatic routing and `404` responses |
+| Hand-write API documentation | Generated OpenAPI documentation |
+| Build a test harness | `TestClient` |
+
+Frameworks provide the infrastructure; application code focuses on business logic.

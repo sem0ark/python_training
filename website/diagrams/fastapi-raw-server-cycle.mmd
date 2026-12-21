@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant C as Client
+    participant S as Server socket
+
+    C->>S: Connect
+    S->>S: Accept connection
+    C->>S: Send HTTP request bytes
+    S->>S: Read request bytes
+    S-->>C: Send HTTP response bytes
+    S->>S: Close connection

@@ -1,0 +1,24 @@
+sequenceDiagram
+    autonumber
+    participant C as Client
+    participant N as Network
+    participant S as Web server
+    participant A as Application
+    participant D as Data store
+
+    C->>N: Open connection
+    N->>S: GET /users/42, Host: api.example.com, Accept: application/json
+    activate S
+    S->>S: Parse method, path, headers, and body
+    S->>A: Dispatch request to route handler
+    activate A
+    A->>A: Validate input and authorise request
+    A->>D: Query user with id 42
+    activate D
+    D-->>A: Return user record
+    deactivate D
+    A-->>S: Build response model
+    deactivate A
+    S-->>N: 200 OK, Content-Type: application/json
+    N-->>C: {"id": 42, "name": "Al"}
+    deactivate S

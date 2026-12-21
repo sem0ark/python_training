@@ -108,7 +108,7 @@ While threads and processes rely on the Operating System to "force" context swit
 It is a cooperative, lightweight concurrency model. A central loop monitors "events" (like a network socket being ready or a timer expiring). When an event occurs, the loop dispatches control to a specific task.
 
 - Function will run until it hits a specific point where it voluntarily yields control (like `await` in Python or a callback finishing in JS).
-- (++) **No Locks Needed**: Because only one task runs at a time, you rarely need locks for internal data structures—no other task can modify variables until you yield control.
+- (++) **No Locks Needed**: Because only one task runs at a time, you rarely need locks for internal data structures-no other task can modify variables until you yield control.
 - (--) **Blocking is Fatal**: If a task performs a heavy calculation (CPU-bound) or a synchronous `sleep`, it blocks the entire loop. No other tasks can progress until that task finishes.
 
 > [!example]- "Waiter" Analogy

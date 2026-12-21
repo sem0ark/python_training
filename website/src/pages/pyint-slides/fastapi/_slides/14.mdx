@@ -1,0 +1,21 @@
+---
+import CodeExampleSlide from "../../../../components/slides/CodeExampleSlide.astro";
+---
+
+# FastAPI's data contracts
+
+<CodeExampleSlide
+  title="Input and output are separate contracts"
+  description="Pydantic validates the request body; the return annotation defines the fields that may leave the server."
+  code={`class UserRequest(BaseModel):
+    username: str
+    password: str
+
+class UserResponse(BaseModel):
+    username: str
+
+@app.post("/users")
+def create_user(user: UserRequest) -> UserResponse:
+    return user`}
+  highlight="1-2,5-6,8-10"
+/>

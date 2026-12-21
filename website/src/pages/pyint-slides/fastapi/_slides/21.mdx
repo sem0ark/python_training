@@ -1,0 +1,18 @@
+---
+import CodeExampleSlide from "../../../../components/slides/CodeExampleSlide.astro";
+---
+
+# Application lifespan
+
+<CodeExampleSlide
+  title="Setup before yield; cleanup after yield"
+  description="The lifespan context manager keeps startup and shutdown work together."
+  code={`@asynccontextmanager
+async def lifespan(app: FastAPI):
+    model = load_model()
+    yield
+    model.close()
+
+app = FastAPI(lifespan=lifespan)`}
+  highlight="1-5"
+/>

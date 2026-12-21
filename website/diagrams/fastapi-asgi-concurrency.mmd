@@ -1,0 +1,18 @@
+sequenceDiagram
+    autonumber
+    participant C as Client
+    participant L as ASGI event loop
+    participant A as FastAPI app
+    participant D as Database
+
+    C->>L: Request 1
+    L->>A: Handle Request 1
+    A->>D: await query
+    Note over L: Request 1 yields
+    C->>L: Request 2
+    L->>A: Handle Request 2
+    A-->>L: Response 2
+    L-->>C: Response 2
+    D-->>A: Result for Request 1
+    A-->>L: Response 1
+    L-->>C: Response 1

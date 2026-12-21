@@ -55,6 +55,72 @@ textarea {
   line-height: 1.6;
 }
 
+.sl-code-example {
+  margin: 0;
+}
+
+.sl-code-example h2,
+.sl-scheme h2 {
+  margin-bottom: 0.75rem;
+}
+
+.sl-code-example-description {
+  margin: 0 0 1rem;
+  font-size: 1.1rem;
+  line-height: 1.6;
+}
+
+.sl-code-example-frame {
+  overflow-x: auto;
+  border: 1px solid #d1d5db;
+  border-radius: 0.75rem;
+  background: #f8fafc;
+}
+
+.sl-code-example-frame pre {
+  margin: 0;
+  min-width: max-content;
+  padding: 1.25rem;
+  font-size: clamp(0.95rem, 1.7vw, 1.2rem);
+  line-height: 1.7;
+}
+
+.sl-code-example-frame .line.highlighted {
+  display: inline-block;
+  width: 100%;
+  margin: 0 -1.25rem;
+  padding: 0 1.25rem;
+  background: #fef3c7;
+}
+
+.sl-scheme {
+  margin: 0;
+}
+
+.sl-scheme-frame {
+  display: grid;
+  min-height: min(68vh, 42rem);
+  place-items: center;
+  border: 1px solid #e5e7eb;
+  border-radius: 0.75rem;
+  background: #fff;
+  padding: clamp(1rem, 4vw, 3rem);
+}
+
+.sl-scheme img {
+  display: block;
+  width: 100%;
+  max-height: var(--scheme-max-height, min(62vh, 38rem));
+  object-fit: contain;
+}
+
+.sl-scheme figcaption {
+  margin-top: 0.75rem;
+  color: #475569;
+  font-size: 0.95rem;
+  text-align: center;
+}
+
 .sl-split {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

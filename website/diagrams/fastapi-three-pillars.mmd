@@ -1,0 +1,14 @@
+flowchart LR
+    T["Python type hints"] --> F["FastAPI glue"]
+    R["Route decorators"] --> F
+    F --> S["Starlette web layer"]
+    F --> P["Pydantic data layer"]
+    F --> O["OpenAPI documentation"]
+
+    classDef input fill:#f4f1ea,stroke:#3b3a36,color:#1f1e1b
+    classDef core fill:#f5d98b,stroke:#8a6817,color:#342706
+    classDef layer fill:#d9e8f5,stroke:#28536b,color:#172b36
+    class T,R input
+    class F core
+    class S,P,O layer
+    linkStyle default stroke:#28536b,stroke-width:2px

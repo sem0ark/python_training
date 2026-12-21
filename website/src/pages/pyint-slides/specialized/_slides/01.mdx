@@ -1,0 +1,14 @@
+---
+import CodeExampleSlide from "../../../../components/slides/CodeExampleSlide.astro";
+---
+
+<CodeExampleSlide
+  title="A highlighted code path"
+  description="The highlighted range is presentation metadata and does not change the source code."
+  code={`def contains(items, target):
+    for item in items:
+        if item == target:
+            return True
+    return False`}
+  highlight="2-4"
+/>

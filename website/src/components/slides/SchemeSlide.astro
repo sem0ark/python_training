@@ -1,0 +1,22 @@
+---
+interface Props {
+  title?: string;
+  description?: string;
+  src: string;
+  alt: string;
+  maxHeight?: string;
+}
+
+const { title, description, src, alt, maxHeight } = Astro.props;
+---
+
+<figure
+  class="sl-scheme"
+  style={maxHeight ? `--scheme-max-height: ${maxHeight}` : undefined}
+>
+  {title && <h2>{title}</h2>}
+  <div class="sl-scheme-frame">
+    <img src={src} alt={alt} />
+  </div>
+  {description && <figcaption>{description}</figcaption>}
+</figure>

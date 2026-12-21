@@ -1,0 +1,21 @@
+# Demo: Pydantic request and response models
+
+## Goal
+
+- Define a request-body contract.
+- Validate JSON automatically.
+- Prevent sensitive fields from appearing in responses.
+
+## Live steps
+
+1. Create a Pydantic model.
+2. Add a route that accepts the model.
+3. Exercise valid and invalid request bodies.
+4. Add separate input and output models.
+5. Inspect the filtered response.
+
+## Observe
+
+- JSON becomes a typed Python object.
+- Invalid data produces a structured `422` response.
+- The return annotation controls what leaves the server.

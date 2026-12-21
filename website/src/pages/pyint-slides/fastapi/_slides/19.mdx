@@ -1,0 +1,20 @@
+---
+import CodeExampleSlide from "../../../../components/slides/CodeExampleSlide.astro";
+---
+
+# Async does not make blocking code non-blocking
+
+<CodeExampleSlide
+  title="The event loop must be allowed to run"
+  description="async def helps only when the code it calls yields during I/O."
+  code={`@app.get("/blocking")
+async def blocking():
+    time.sleep(1)
+    return {"done": True}
+
+@app.get("/non-blocking")
+async def non_blocking():
+    await asyncio.sleep(1)
+    return {"done": True}`}
+  highlight="2-3,8-9"
+/>

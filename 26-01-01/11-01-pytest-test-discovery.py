@@ -4,7 +4,7 @@ import pytest
 Goal: Configure the validation suite so the test runner discovers and executes 
 all intended checks.
 
-The validation suite is currently suffering from a severe case of 'Stage Fright'—
+The validation suite is currently suffering from a severe case of 'Stage Fright'-
 while the logic exists, several components refuse to appear in the final report.
 
 Requirements:

@@ -1,0 +1,10 @@
+# The anatomy of an HTTP message
+
+| Request | Response |
+| --- | --- |
+| Method: intent: `GET`, `POST`, `PUT`, `PATCH`, `DELETE` | Status code: result: `2xx` success, `4xx` client error, `5xx` server error |
+| Path: resource: `/users/42` | Headers: metadata: content type, authorisation |
+| Headers: metadata: authorisation, content type | Body: payload: JSON, HTML, or binary data |
+| Body: payload: JSON or form data | |
+
+`422` = understood, but validation failed
