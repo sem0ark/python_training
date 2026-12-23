@@ -1,9 +1,13 @@
-# Django + DRF and FastAPI
+# Middleware runs in and out
 
-| Feature | Django + DRF | FastAPI |
-| --- | --- | --- |
-| Validation | Class-based, model-derived serializers | Type-hint-derived Pydantic models |
-| ORM | Built in and central | External and optional |
-| Async | Partial and added around a sync core | Native async model |
-| Admin UI | Automatic | None by default |
-| Best fit | APIs in a larger Django app, or admin/auth/ORM bundles | API-only, typed, async-first services |
+| Request phase | Response phase |
+| --- | --- |
+| SecurityMiddleware | XFrameOptionsMiddleware |
+| SessionMiddleware | MessageMiddleware |
+| CommonMiddleware | AuthenticationMiddleware |
+| CsrfViewMiddleware | CsrfViewMiddleware |
+| AuthenticationMiddleware | CommonMiddleware |
+| MessageMiddleware | SessionMiddleware |
+| XFrameOptionsMiddleware | SecurityMiddleware |
+
+Middleware wraps the view. Each layer can inspect or stop a request on the way in, then post-process the response on the way out.

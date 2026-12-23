@@ -1,5 +1,11 @@
-# Django in one sentence
+---
+import SchemeSlide from "../../../../components/slides/SchemeSlide.astro";
+---
 
-> Django + DRF = a full-stack, ORM-centred framework with a REST layer added through serializers, viewsets, and routers.
-
-Its extra structure is the cost of its built-in database, authentication, administration, and web application features.
+<SchemeSlide
+  title="Django and DRF under ASGI"
+  src="/python_training/slides/django/sync-async.png"
+  alt="Side-by-side comparison of FastAPI native async handling and Django REST framework under ASGI: FastAPI yields to the event loop during I/O, while synchronous DRF work runs in a thread-pool worker"
+  description="ASGI can host Django, but synchronous DRF view and serializer work still occupies a thread-pool slot."
+  maxHeight="76vh"
+/> 

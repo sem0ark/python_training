@@ -3,9 +3,9 @@ import SchemeSlide from "../../../../components/slides/SchemeSlide.astro";
 ---
 
 <SchemeSlide
-  title="Sync and async in Django"
-  src="/python_training/slides/django/sync-async.png"
-  alt="Side-by-side comparison of FastAPI native async handling and Django REST framework under ASGI: FastAPI yields to the event loop during I/O, while synchronous DRF work runs in a thread-pool worker"
-  description="ASGI can host Django, but synchronous DRF view and serializer work still occupies a thread-pool slot."
-  maxHeight="76vh"
+  title="The DRF request pipeline"
+  src="/python_training/slides/django/api-pipeline.png"
+  alt="Django REST framework API pipeline from request to URL router and viewset action, through serializer validation and the ORM to the database, then back through serialisation to a JSON response"
+  description="Routing selects an action; validation decides whether the ORM can save; the serializer shapes the response."
+  maxHeight="78vh"
 /> 

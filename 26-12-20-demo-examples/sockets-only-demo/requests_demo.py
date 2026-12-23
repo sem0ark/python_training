@@ -18,7 +18,7 @@ def call(session: requests.Session, method: str, url: str, **kwargs) -> requests
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Exercise the sockets-only API with requests")
-    parser.add_argument("--base-url", default="http://127.0.0.1:8000")
+    parser.add_argument("--base-url", default="http://127.0.0.1:8818")
     args = parser.parse_args()
 
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")

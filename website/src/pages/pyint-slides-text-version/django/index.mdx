@@ -17,7 +17,7 @@ title: Web development with Django
 
 This is the text version of the Django lecture. It uses Django REST Framework (DRF) for the API examples and follows the completed books demo. The examples are deliberately small enough to read in one sitting, but they use the same model, migration, serializer, viewset, router, and error handling as the complete demo.
 
-## 1. Recap: what is a web application? The Django angle
+## 1. What is a web application?
 
 The web application loop is the same one we used in the FastAPI lecture: **request, processing, response**. Django gives the processing step a conventional order. A request enters the server, passes through middleware, is matched by the URL resolver, reaches a view, and may pass through a serializer and the ORM before a response is returned.
 
@@ -34,7 +34,7 @@ flowchart LR
 
 For an API request such as `GET /books/1`, the URL resolver selects the DRF action, the viewset obtains a `Book` instance through the ORM, the serializer converts it into primitive data, and DRF returns JSON. Django does not change what HTTP is; it supplies an integrated set of conventions for implementing the loop.
 
-## 2. Recap: what does a codebase need from a framework? Django's answers
+## 2. What does a codebase need from a framework?
 
 Every framework makes choices about routing, input, output, failures, concurrency, documentation, security, and tests. The following table maps the answers from the FastAPI lecture to the Django and DRF vocabulary.
 
@@ -51,7 +51,7 @@ Every framework makes choices about routing, input, output, failures, concurrenc
 
 The two rows labelled by DRF are the main new material today. Django can render HTML and handle forms without DRF, but DRF adds the serializer, API response, router, and permission vocabulary used by a REST API.
 
-## 3. The Python web framework landscape, revisited
+## 3. The Python web framework landscape
 
 The basic comparison remains useful:
 
@@ -90,7 +90,7 @@ The companion demo is available in both forms:
 - [Starter demo on GitHub](https://github.com/sem0ark/python_training/tree/main/26-12-20-demo-examples/django-rest-framework-demo)
 - [Completed demo on GitHub](https://github.com/sem0ark/python_training/tree/main/26-12-20-demo-examples/django-rest-framework-demo-complete)
 
-## 4. Writing idiomatic Django for APIs
+## 4. Django and DRF features and demos
 
 The examples below build a books API in stages. The completed repository uses PostgreSQL through Docker Compose, while its tests override the database with SQLite in memory. The lecture shows the important application files rather than hiding the framework behind a generator.
 
@@ -480,10 +480,6 @@ The practical distinction is not that one framework is always faster. It is that
 
 This history connects both lectures. Django core developer Andrew Godwin worked on ASGI and Django's async support. Tom Christie, who created DRF, also founded Encode and released Uvicorn, Starlette, and HTTPX. Starlette later became the foundation for FastAPI. The event-loop diagram from the FastAPI lecture and the thread-pool diagram here are chapters in the same broader Python web story.
 
-### 5.3 A modern alternative
-
-[`django-ninja`](https://django-ninja.dev/) is worth knowing when a Django project wants Pydantic-style schemas, type-hint-driven endpoints, and a more API-focused interface. It is a pointer rather than today's demo: it does not change the model, migration, admin, or deployment decisions that come with Django, and its async choices still need to match the database and other libraries in use.
-
 ## 6. Where to look next
 
 Use these resources as a reading map:
@@ -491,10 +487,9 @@ Use these resources as a reading map:
 1. [Django's official tutorial](https://docs.djangoproject.com/en/stable/intro/tutorial01/) for projects, models, views, templates, and the admin.
 2. [Django REST Framework's tutorial](https://www.django-rest-framework.org/tutorial/quickstart/) for serializers, viewsets, routers, permissions, and the browsable API.
 3. [Django REST Framework's API guide](https://www.django-rest-framework.org/api-guide/) for authentication, pagination, throttling, filtering, and testing.
-4. [`django-ninja` documentation](https://django-ninja.dev/) for a type-hint and Pydantic-oriented Django API style.
-5. [Django's async documentation](https://docs.djangoproject.com/en/stable/topics/async/) for current async views and ORM support.
-6. [Classy DRF](https://www.cdrf.co/) and [Classy Class-Based Views](https://ccbv.co.uk/) for understanding inherited methods and extension points.
-7. [Django admin documentation](https://docs.djangoproject.com/en/stable/ref/contrib/admin/) for configuring the generated internal interface.
+4. [Django's async documentation](https://docs.djangoproject.com/en/stable/topics/async/) for current async views and ORM support.
+5. [Classy DRF](https://www.cdrf.co/) and [Classy Class-Based Views](https://ccbv.co.uk/) for understanding inherited methods and extension points.
+6. [Django admin documentation](https://docs.djangoproject.com/en/stable/ref/contrib/admin/) for configuring the generated internal interface.
 
 ## 7. Wrap-up, comparison, and Q&A
 

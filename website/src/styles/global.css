@@ -70,6 +70,16 @@ textarea {
   line-height: 1.6;
 }
 
+.sl-code-example-blocks {
+  display: grid;
+  gap: 1rem;
+}
+
+.sl-code-example-block h3 {
+  margin: 0 0 0.4rem;
+  font-size: 1rem;
+}
+
 .sl-code-example-frame {
   overflow-x: auto;
   border: 1px solid #d1d5db;
@@ -87,7 +97,7 @@ textarea {
 
 .sl-code-example-frame .line.highlighted {
   display: inline-block;
-  width: 100%;
+  width: calc(100% + 2.5rem);
   margin: 0 -1.25rem;
   padding: 0 1.25rem;
   background: #fef3c7;

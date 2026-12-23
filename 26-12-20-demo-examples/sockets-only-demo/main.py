@@ -112,7 +112,7 @@ def main() -> None:
         description="Task API domain code for the sockets-only HTTP demo"
     )
     parser.add_argument("--host", default="127.0.0.1")
-    parser.add_argument("--port", type=int, default=8000)
+    parser.add_argument("--port", type=int, default=8818)
     args = parser.parse_args()
     # Seed the runnable demo so opening /tasks in a browser immediately shows
     # the API output instead of an empty collection.
