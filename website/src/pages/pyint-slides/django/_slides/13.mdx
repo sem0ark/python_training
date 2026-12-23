@@ -1,11 +1,17 @@
 ---
-import SchemeSlide from "../../../../components/slides/SchemeSlide.astro";
+import CodeExampleSlide from "../../../../components/slides/CodeExampleSlide.astro";
 ---
 
-<SchemeSlide
-  title="The DRF API pipeline"
-  src="/python_training/slides/django/api-pipeline.png"
-  alt="Django REST framework API pipeline from request to URL router and viewset action, through serializer validation and the ORM to the database, then back through serialisation to a JSON response"
-  description="Routing selects an action; validation decides whether the ORM can save; the serializer shapes the response."
-  maxHeight="78vh"
-/> 
+<CodeExampleSlide
+  title="The admin interface comes for free"
+  description="Registering Book gives staff a changelist and change form for managing the model. These screenshots are captured from a real Django admin site; they are separate from the public API."
+  code={`from django.contrib import admin
+from books.models import Book
+
+admin.site.register(Book)`}
+  highlight="1-2,4"
+/>
+
+![Django admin Books changelist with seeded rows](/python_training/slides/django/django-admin-list-short.png)
+
+![Django admin Book change form](/python_training/slides/django/django-admin-edit-short.png)

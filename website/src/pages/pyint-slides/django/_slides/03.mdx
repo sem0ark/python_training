@@ -1,12 +1,7 @@
-# What does Django provide?
+# What is a web application?
 
-| Requirement | FastAPI's answer | Django's answer |
-| --- | --- | --- |
-| Routing | Decorators (`@app.get`) | `urls.py` + `path()` / DRF routers |
-| Parsing and validation | Pydantic via type hints | Forms, model fields, and DRF serializers |
-| Serialisation | Pydantic models | Templates for HTML; DRF serializers for JSON |
-| Error handling | Automatic `422` from type hints | Exception classes + DRF's exception handler |
-| Concurrency | ASGI-native | WSGI roots; ASGI supported, mostly sync |
-| Documentation | Automatic OpenAPI | Manual, or DRF/drf-spectacular |
-| Security hooks | `Depends()` + middleware | Auth, middleware, and permission classes |
-| Testability | `TestClient` | `TestCase` / `APITestCase` |
+The familiar loop is still **request -> processing -> response**.
+
+In Django, processing has a defined shape: URL resolver -> view -> serializer or template -> ORM when data is needed.
+
+Today we focus on Django as an API backend through Django REST framework (DRF).

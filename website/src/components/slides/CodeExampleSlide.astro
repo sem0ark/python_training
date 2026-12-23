@@ -4,9 +4,17 @@ import { Code } from "astro:components";
 interface Props {
   title?: string;
   description?: string;
+  code?: string;
+  language?: string;
+  highlight?: string;
+  codeBlocks?: CodeBlock[];
+}
+
+interface CodeBlock {
   code: string;
   language?: string;
   highlight?: string;
+  label?: string;
 }
 
 const {
@@ -15,24 +23,33 @@ const {
   code,
   language = "python",
   highlight,
+  codeBlocks,
 } = Astro.props;
-const meta = highlight ? `{${highlight}}` : undefined;
+const blocks = codeBlocks ?? (code ? [{ code, language, highlight }] : []);
 ---
 
-<section
-  class="sl-code-example"
-  aria-label={title ?? "Code example"}
-  data-highlight={highlight}
->
+<section class="sl-code-example" aria-label={title ?? "Code example"}>
   {title && <h2>{title}</h2>}
   {description && <p class="sl-code-example-description">{description}</p>}
-  <div class="sl-code-example-frame">
-    <Code
-      code={code}
-      lang={language as "python"}
-      theme="github-light"
-      meta={meta}
-    />
+  <div class="sl-code-example-blocks">
+    {
+      blocks.map((block) => {
+        const meta = block.highlight ? `{${block.highlight}}` : undefined;
+        return (
+          <div class="sl-code-example-block">
+            {block.label && <h3>{block.label}</h3>}
+            <div class="sl-code-example-frame" data-highlight={block.highlight}>
+              <Code
+                code={block.code}
+                lang={block.language as "python"}
+                theme="github-light"
+                meta={meta}
+              />
+            </div>
+          </div>
+        );
+      })
+    }
   </div>
 </section>
 
@@ -51,7 +68,7 @@ const meta = highlight ? `{${highlight}}` : undefined;
   };
 
   document
-    .querySelectorAll<HTMLElement>("[data-highlight]")
+    .querySelectorAll<HTMLElement>(".sl-code-example-frame[data-highlight]")
     .forEach((slide) => {
       const value = slide.dataset.highlight;
       if (!value) return;

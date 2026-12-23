@@ -1,11 +1,11 @@
 flowchart TD
-    A["New backend: pick a path"] --> B{"Needs HTML pages,\nadmin UI, sessions,\nor built-in auth and ORM?"}
-    B -->|Yes| D["Django\n+ DRF for API parts"]
-    B -->|No| E{"API only, no admin/auth bundle,\nwants native async?"}
-    E -->|Yes| F["FastAPI\nasync, typed, OpenAPI by default"]
-    E -->|No| G["Extend the existing codebase"]
-    G --> H["Existing Django app\nadd DRF as needed"]
-    G --> I["Existing FastAPI app\nstay with FastAPI"]
+    A["New backend: pick a path"] --> B{"Need a standard CMS with default features?"}
+    B -->|Yes| D["Django + DRF for API parts"]
+    B -->|No| E{"API only?"}
+    E -->|Yes| F["FastAPI - async, typed, OpenAPI by default"]
+    E -->|No| G["Extending the existing codebase?"]
+    G --> H["Django? Ddd DRF as needed"]
+    G --> I["FastAPI? Stay with FastAPI"]
 
     classDef question fill:#f4f1ea,stroke:#3b3a36,color:#1f1e1b
     classDef choice fill:#d9e8f5,stroke:#28536b,color:#172b36

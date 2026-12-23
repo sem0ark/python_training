@@ -1,21 +1,11 @@
----
-import CodeExampleSlide from "../../../../components/slides/CodeExampleSlide.astro";
----
+# The Python web framework landscape
 
-<CodeExampleSlide
-  title="The model defines the database shape"
-  description="Django's ORM maps this Python class to a database table. A unique ISBN becomes a database constraint as well as a validation rule."
-  code={`from django.db import models
+| Dimension | Django | Flask | FastAPI |
+| --- | --- | --- | --- |
+| Philosophy | Full-stack and opinionated | Minimal and flexible | API-focused and type-hint driven |
+| Included tools | ORM, migrations, auth, admin, templates | Small core; choose extensions | Validation and OpenAPI |
+| Web interface | WSGI roots, current ASGI support | WSGI-based | ASGI-native |
+| Best fit | Content-heavy and admin systems | Small services and custom stacks | APIs and async I/O |
+| Main trade-off | Structure and coupling | More architectural responsibility | More dependency and async decisions |
 
-class Book(models.Model):
-    title = models.CharField(max_length=255)
-    published_year = models.PositiveIntegerField()
-    isbn = models.CharField(max_length=17, unique=True)
-
-    class Meta:
-        ordering = ["id"]
-
-    def __str__(self):
-        return self.title`}
-  highlight="3-6,8"
-/> 
+Django was released as open source in 2005 to make complex, database-driven websites easier to build. It was not designed for JSON APIs first; Tom Christie started DRF in 2011 to fill that growing API gap.
